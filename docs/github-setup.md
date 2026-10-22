@@ -103,3 +103,26 @@ been confirmed by GitHub. Manual resolution: inspect the project UI, rerun
 project ID `PVT_kwHOB6GtPc4BoToj` and the recorded item IDs if the mismatch persists.
 Do not recreate the 40 issues or declare the board verified until the listing and
 issue-side membership agree.
+
+Final local/review evidence:
+
+- Feature branch `setup/github-roadmap`, [draft PR #41](https://github.com/Ahmedvini/optilearn/pull/41).
+- [Branch CI run 39866693616](https://github.com/Ahmedvini/optilearn/actions/runs/39866693616)
+  passed the strict configure/build, both CTest suites, all 9 Python tests,
+  dependency consistency, formatting and syntax checks.
+- A clean checkout of that branch configured with the extracted GNU Bison 3.8.2,
+  built and passed both CTest suites and all 9 Python tests. It used this host's
+  installed LLVM/GCC and existing pinned virtual environment; it is not a claim
+  that both teammates have independently reproduced the setup.
+- The source specification matches the original byte-for-byte; working trees
+  were clean after the verification commands. No compiler-stage or benchmark
+  results were fabricated.
+- Backlog remote verification passes. Project remote verification exits 1 for
+  the recorded 40 issue links versus zero listed items. This remains a real
+  unresolved setup blocker; no milestone or task was falsely closed.
+
+Next task: T01, accountable Person A. The requirements draft records the user's
+confirmed engineering scope and unanswered instructor constraints. Obtain and
+record course approval before accepting T01 and formally unblocking T02/T05/T08.
+The first implementation increment remains the tested scaffold; lexer work T09
+waits for its language/interface prerequisites.
