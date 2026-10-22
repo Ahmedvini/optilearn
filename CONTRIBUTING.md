@@ -13,8 +13,9 @@ include a behavioral regression test when practical.
 
 Review the board twice weekly and record evidence and next actions at the end of
 each relative week. Person A owns frontend/correctness; Person B owns tooling,
-ML, and evaluation. Shared tasks retain one accountable owner. Role-to-username
-mapping and CODEOWNERS remain unresolved until verified by the team.
+ML, and evaluation. Shared tasks retain one accountable owner. Verified mapping: Person A is `Ahmedvini`, Person B is `Habibamohamed2006`.
+Person B currently lacks repository assignment eligibility. CODEOWNERS is deferred
+until both teammates have verified write access; the team split still governs work.
 
 No software license has been selected. Do not add one or assume redistribution
 rights without the authors' decision.

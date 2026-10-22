@@ -1,0 +1,201 @@
+{
+  "id": "PVT_kwHOB6GtPc4BoToj",
+  "number": 5,
+  "url": "https://github.com/users/Ahmedvini/projects/5",
+  "fields": {
+    "Title": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYI",
+      "name": "Title"
+    },
+    "Assignees": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYM",
+      "name": "Assignees"
+    },
+    "Status": {
+      "id": "PVTSSF_lAHOB6GtPc4BoTojzhm0WYQ",
+      "name": "Status",
+      "options": [
+        {
+          "id": "d144ed74",
+          "name": "Backlog"
+        },
+        {
+          "id": "4f535f3c",
+          "name": "Ready"
+        },
+        {
+          "id": "47fc9ee4",
+          "name": "In Progress"
+        },
+        {
+          "id": "e7d0825a",
+          "name": "In Review"
+        },
+        {
+          "id": "d02395ad",
+          "name": "Blocked"
+        },
+        {
+          "id": "98236657",
+          "name": "Done"
+        }
+      ]
+    },
+    "Labels": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYU",
+      "name": "Labels"
+    },
+    "Linked pull requests": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYY",
+      "name": "Linked pull requests"
+    },
+    "Milestone": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYc",
+      "name": "Milestone"
+    },
+    "Repository": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYg",
+      "name": "Repository"
+    },
+    "Reviewers": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYo",
+      "name": "Reviewers"
+    },
+    "Parent issue": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYs",
+      "name": "Parent issue"
+    },
+    "Sub-issues progress": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WYw",
+      "name": "Sub-issues progress"
+    },
+    "Created": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WY0",
+      "name": "Created"
+    },
+    "Updated": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WY4",
+      "name": "Updated"
+    },
+    "Closed": {
+      "id": "PVTF_lAHOB6GtPc4BoTojzhm0WY8",
+      "name": "Closed"
+    },
+    "Priority": {
+      "id": "PVTSSF_lAHOB6GtPc4BoTojzhm0WZY",
+      "name": "Priority",
+      "options": [
+        {
+          "id": "d0912242",
+          "name": "P0"
+        },
+        {
+          "id": "c2270f17",
+          "name": "P1"
+        },
+        {
+          "id": "c958414f",
+          "name": "P2"
+        }
+      ]
+    },
+    "Area": {
+      "id": "PVTSSF_lAHOB6GtPc4BoTojzhm0WZc",
+      "name": "Area",
+      "options": [
+        {
+          "id": "0d50364b",
+          "name": "frontend"
+        },
+        {
+          "id": "cca18e3d",
+          "name": "semantic analysis"
+        },
+        {
+          "id": "90861e7e",
+          "name": "LLVM"
+        },
+        {
+          "id": "ec4ef660",
+          "name": "optimization"
+        },
+        {
+          "id": "8d4f85cb",
+          "name": "ML"
+        },
+        {
+          "id": "d9981072",
+          "name": "benchmarking"
+        },
+        {
+          "id": "7e2c9dbe",
+          "name": "evaluation"
+        },
+        {
+          "id": "2468d709",
+          "name": "documentation"
+        },
+        {
+          "id": "61552187",
+          "name": "infrastructure"
+        }
+      ]
+    },
+    "Planned Week": {
+      "id": "PVTSSF_lAHOB6GtPc4BoTojzhm0WZg",
+      "name": "Planned Week",
+      "options": [
+        {
+          "id": "26350f4e",
+          "name": "Week 1"
+        },
+        {
+          "id": "fc781a4e",
+          "name": "Week 2"
+        },
+        {
+          "id": "5ed90264",
+          "name": "Week 3"
+        },
+        {
+          "id": "c009e0ec",
+          "name": "Week 4"
+        },
+        {
+          "id": "f65ca7f2",
+          "name": "Week 5"
+        },
+        {
+          "id": "0177c6a1",
+          "name": "Week 6"
+        },
+        {
+          "id": "a90a48f1",
+          "name": "Week 7"
+        },
+        {
+          "id": "c40fe488",
+          "name": "Week 8"
+        },
+        {
+          "id": "cf467ae6",
+          "name": "Week 9"
+        },
+        {
+          "id": "7000ee60",
+          "name": "Week 10"
+        },
+        {
+          "id": "e138f611",
+          "name": "Week 11"
+        },
+        {
+          "id": "4cb900b6",
+          "name": "Week 12"
+        }
+      ]
+    }
+  },
+  "issue_side_count": 40,
+  "project_listing_count": 0
+}

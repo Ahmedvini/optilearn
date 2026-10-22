@@ -33,7 +33,7 @@ jobs:
           .venv/bin/python -m pip install -r ml/requirements.txt
           .venv/bin/python -m pip check
       - name: Python tests
-        run: .venv/bin/python -m pytest ml/tests -q
+        run: .venv/bin/python -m pytest ml/tests tests/unit -q
       - name: C++ formatting and Python syntax
         run: |
           git ls-files -z '*.cpp' '*.hpp' | xargs -0 -r clang-format-18 --dry-run --Werror

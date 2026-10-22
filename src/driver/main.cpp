@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
   if (argc == 3 && std::string_view(argv[1]) == "compile") {
     std::error_code error;
     if (!std::filesystem::is_regular_file(argv[2], error)) {
-      std::cerr << "error: source is not a readable regular file: " << argv[2] << '\n';
+      std::cerr << "error: source is not a regular file: " << argv[2] << '\n';
       return 1;
     }
     std::cerr << "error: OptiLang compilation is not implemented (T09-T18).\n";

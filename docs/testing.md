@@ -12,6 +12,7 @@ Current behavioral coverage:
   each O1/O2/O3 pipeline, checks return 42 and elimination of memory instructions,
   rejects an unknown pass, and checks missing-terminator verifier diagnostics.
   This is a hand-built IR fixture, not a source-to-IR compiler test or benchmark.
+- Pytest `tests/unit/test_backlog.py`: checks the Section 14 transfer, real dependency-number rendering, and rejection of duplicate IDs, altered priorities/owners/dependencies/weeks, missing criteria, and safe refusal to overwrite later human issue edits while preserving checkbox progress.
 - Pytest `ml/tests`: checks the draft allowlist, IDs, exact LLVM version and O2
   fallback. No training or inference tests exist before those components do.
 
