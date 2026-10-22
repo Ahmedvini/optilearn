@@ -1,0 +1,15 @@
+name: Additional task
+description: Propose work outside the authoritative T01–T40 backlog
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective and related task IDs
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria, owner, dependencies, and validation
+    validations:
+      required: true

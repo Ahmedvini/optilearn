@@ -1,0 +1,17 @@
+name: Bug report
+description: Report a reproducible compiler or experiment failure
+title: "[Bug] "
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction and toolchain
+      description: Include minimal source, exact command, versions, expected and observed behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Diagnostics and evidence
+      description: Include logs and correctness evidence; remove secrets.

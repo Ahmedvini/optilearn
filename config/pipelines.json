@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "llvm_version": "18.1.3",
+  "fallback": "O2",
+  "candidates": [
+    {
+      "id": "O1",
+      "llvm_pipeline": "default<O1>"
+    },
+    {
+      "id": "O2",
+      "llvm_pipeline": "default<O2>"
+    },
+    {
+      "id": "O3",
+      "llvm_pipeline": "default<O3>"
+    }
+  ]
+}

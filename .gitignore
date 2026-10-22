@@ -1,0 +1,16 @@
+/build*/
+/.venv/
+/.tools/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+/ml/models/
+/data/
+/results/*
+!/results/README.md
+*.o
+*.a
+*.so
+*.bc
+*.profraw
+.env

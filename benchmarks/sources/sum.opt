@@ -1,0 +1,10 @@
+// Design fixture; the scaffold cannot compile this yet.
+int main() {
+  int n = 100;
+  int sum = 0;
+  while (n > 0) {
+    sum = sum + n;
+    n = n - 1;
+  }
+  return sum;
+}
