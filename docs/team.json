@@ -1,0 +1,12 @@
+{
+  "Person A": {
+    "login": "Ahmedvini",
+    "account_verified": true,
+    "assignable": true
+  },
+  "Person B": {
+    "login": "Habibamohamed2006",
+    "account_verified": true,
+    "assignable": false
+  }
+}

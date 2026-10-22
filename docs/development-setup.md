@@ -66,3 +66,9 @@ hermetic snapshot; Flex/Bison/CMake require the documented compatible versions.
 The configure log records versions and CI fails on missing packages rather than
 skipping tests. A future container with an immutable digest may further lock the OS.
 No hosted CI success is assumed until its run is inspected.
+
+Additional local backend verification used a hand-written LLVM IR fixture through
+`opt-18 -passes='default<O1>'` (and O2/O3), then `clang-18` and execution. All three
+binaries returned 42 as expected. Clang warned that it supplied the host target
+triple, because the fixture omitted one. This is toolchain verification, not an
+OptiLang compilation result or performance measurement.
