@@ -1,0 +1,787 @@
+[
+  {
+    "id": "T01",
+    "title": "Confirm course requirements, allowed tools, and submission constraints",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P0",
+    "dependencies": [],
+    "milestone": "M0",
+    "week": 1,
+    "area": "documentation",
+    "type": "research",
+    "acceptance_criteria": [
+      "Record instructor-approved tools, required features, and submission artifacts with provenance.",
+      "Confirm deadline, availability, collaboration rules and scope exclusions; list unanswered questions explicitly.",
+      "Both teammates review the scope record; do not infer course approval from the project prompt."
+    ]
+  },
+  {
+    "id": "T02",
+    "title": "Pin C++ standard and compatible LLVM toolchain",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P0",
+    "dependencies": [
+      "T01"
+    ],
+    "milestone": "M0",
+    "week": 1,
+    "area": "infrastructure",
+    "type": "infrastructure",
+    "acceptance_criteria": [
+      "Document C++17 and a mutually compatible LLVM/Clang version matrix based on inspected tools.",
+      "Verify a linked C++ LLVM API program and O1/O2/O3 pipeline syntax; diagnose incompatible tools.",
+      "Provide setup instructions including GNU Bison versus bison++ and the host Clang/GCC mismatch."
+    ]
+  },
+  {
+    "id": "T03",
+    "title": "Initialize CMake project, build scripts, and minimal test target",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P0",
+    "dependencies": [
+      "T02"
+    ],
+    "milestone": "M0",
+    "week": 1,
+    "area": "infrastructure",
+    "type": "infrastructure",
+    "acceptance_criteria": [
+      "Clean CMake configure/build produces the scaffold CLI using the documented toolchain.",
+      "Generated lexer/parser output paths are reserved for the build tree; no generated sources are committed.",
+      "A minimal CTest target checks observable behavior and failure cases; build/test scripts work."
+    ]
+  },
+  {
+    "id": "T04",
+    "title": "Add CI workflow for configure, build, and tests",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T03"
+    ],
+    "milestone": "M0",
+    "week": 1,
+    "area": "infrastructure",
+    "type": "infrastructure",
+    "acceptance_criteria": [
+      "Hosted CI installs the selected LLVM and frontend toolchain, configures, builds and runs CTest.",
+      "Install pinned Python dependencies, run Python tests and practical formatting checks.",
+      "Inspect an actual workflow run; no success is claimed for skipped or unexecuted compiler checks."
+    ]
+  },
+  {
+    "id": "T05",
+    "title": "Define OptiLang v1 language specification",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P0",
+    "dependencies": [
+      "T01"
+    ],
+    "milestone": "M0",
+    "week": 1,
+    "area": "frontend",
+    "type": "documentation",
+    "acceptance_criteria": [
+      "Document tokens, grammar, precedence, associativity, scopes, functions and unsupported constructs.",
+      "Specify integer ranges, overflow, division errors, returns, entry point and observable results.",
+      "Both teammates review the v1 subset and examples before frontend implementation."
+    ]
+  },
+  {
+    "id": "T06",
+    "title": "Define AST, source-location, diagnostics, and module contracts",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P0",
+    "dependencies": [
+      "T05"
+    ],
+    "milestone": "M0",
+    "week": 1,
+    "area": "frontend",
+    "type": "documentation",
+    "acceptance_criteria": [
+      "Document owned AST nodes, source ranges, diagnostic shape and symbol/type interfaces.",
+      "Define LLVMContext/Module lifetime and stage failure contracts before modules diverge.",
+      "Review parser semantic-value adapter and AST integration checkpoint with both teammates."
+    ]
+  },
+  {
+    "id": "T07",
+    "title": "Create repository documentation, contribution rules, and issue templates",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T03"
+    ],
+    "milestone": "M0",
+    "week": 1,
+    "area": "documentation",
+    "type": "documentation",
+    "acceptance_criteria": [
+      "README has accurate status, setup, working scaffold commands and roadmap links.",
+      "Contribution rules, issue/PR templates, ignore rules and formatting standards are checked in.",
+      "Document unresolved licensing/identities and defer unused directories rather than add fake modules."
+    ]
+  },
+  {
+    "id": "T08",
+    "title": "Create GitHub Project board, milestones, labels, and issue backlog",
+    "owner_role": "Person B",
+    "shared": true,
+    "priority": "P0",
+    "dependencies": [
+      "T01"
+    ],
+    "milestone": "M0",
+    "week": 1,
+    "area": "infrastructure",
+    "type": "infrastructure",
+    "acceptance_criteria": [
+      "Exactly one issue exists for each T01\u2013T40 with criteria, role, priority, area, week, milestone and actual dependency links.",
+      "Four relative-week milestones and the requested project contain all 40 issues with verified fields.",
+      "Verify accounts before assignment; report unsupported fields/views and unresolved identities explicitly."
+    ]
+  },
+  {
+    "id": "T09",
+    "title": "Implement Flex lexer and token tests",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T05",
+      "T06"
+    ],
+    "milestone": "M1",
+    "week": 2,
+    "area": "frontend",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Tokenize agreed keywords, identifiers, literals, punctuation, operators and both comment forms.",
+      "Track one-based line/column and diagnose invalid characters, out-of-range literals and unterminated comments.",
+      "Behavioral token/location/error tests pass and Flex output remains under build/."
+    ]
+  },
+  {
+    "id": "T10",
+    "title": "Implement Bison parser and syntax-error tests",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T09"
+    ],
+    "milestone": "M1",
+    "week": 3,
+    "area": "frontend",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Implement Bison grammar for the agreed subset with documented conflict handling.",
+      "Test precedence, associativity, dangling else, nested blocks and malformed/unsupported input.",
+      "Syntax diagnostics include source ranges; no IR is produced after parse failure."
+    ]
+  },
+  {
+    "id": "T11",
+    "title": "Implement AST node types and ownership rules",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T06",
+      "T10"
+    ],
+    "milestone": "M1",
+    "week": 3,
+    "area": "frontend",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Represent all agreed constructs using explicit owned child relationships and source ranges.",
+      "Integrate parser semantic values without leaks or ambiguous ownership.",
+      "Tests inspect AST shape and ownership-sensitive lifetimes for nested expressions/statements."
+    ]
+  },
+  {
+    "id": "T12",
+    "title": "Implement symbol table and nested scopes",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T11"
+    ],
+    "milestone": "M1",
+    "week": 4,
+    "area": "semantic-analysis",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Implement enter/leave scope, declaration insertion and nearest lexical lookup.",
+      "Reject same-scope duplicates and resolve valid inner shadowing and parameter scope.",
+      "Unit tests cover nested scopes, declaration order, missing symbols and scope exit."
+    ]
+  },
+  {
+    "id": "T13",
+    "title": "Implement semantic analysis and diagnostics",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T12"
+    ],
+    "milestone": "M1",
+    "week": 4,
+    "area": "semantic-analysis",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Resolve variables/functions and validate assignment, conditions, argument counts/types and returns.",
+      "Reject invalid programs before LLVM generation with line/column diagnostics.",
+      "Positive and negative tests cover duplicate/undeclared symbols, scopes and missing/incompatible returns."
+    ]
+  },
+  {
+    "id": "T14",
+    "title": "Implement LLVM IR generation for functions, expressions, and variables",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T02",
+      "T11",
+      "T13"
+    ],
+    "milestone": "M1",
+    "week": 5,
+    "area": "llvm",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Lower supported functions, parameters, literals, declarations, assignments and arithmetic into LLVM IR.",
+      "Make context/module lifetime explicit and emit deterministic IR for valid semantic input.",
+      "Verify IR structure and runtime semantics for straight-line programs; reject unsupported input safely."
+    ]
+  },
+  {
+    "id": "T15",
+    "title": "Implement LLVM IR control-flow lowering for if/else, while, and return",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T14"
+    ],
+    "milestone": "M1",
+    "week": 6,
+    "area": "llvm",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Lower if/else and while using valid blocks, branches and terminators.",
+      "Handle early returns, nested control flow and arithmetic error paths without invalid or undefined IR.",
+      "Execute representative branch/loop programs and check expected results and verifier output."
+    ]
+  },
+  {
+    "id": "T16",
+    "title": "Add LLVM IR verification and clear error reporting",
+    "owner_role": "Person A",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T14"
+    ],
+    "milestone": "M1",
+    "week": 5,
+    "area": "llvm",
+    "type": "testing",
+    "acceptance_criteria": [
+      "Verify every generated module before optimization and after transformations.",
+      "Surface useful LLVM verifier diagnostics and stop before backend output on failure.",
+      "Positive and intentionally malformed IR tests demonstrate acceptance and rejection."
+    ]
+  },
+  {
+    "id": "T17",
+    "title": "Implement compiler CLI and fixed-pipeline baseline mode",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T03",
+      "T14",
+      "T16"
+    ],
+    "milestone": "M1",
+    "week": 6,
+    "area": "llvm",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Implement documented compile, emit-IR/executable and fixed-pipeline options with consistent errors.",
+      "Safely invoke version-matched LLVM backend tools with argument arrays and checked statuses.",
+      "Baseline compilation works without Python/model artifacts; missing sources/tools/output errors are tested."
+    ]
+  },
+  {
+    "id": "T18",
+    "title": "Add end-to-end compiler smoke tests and expected outputs",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T15",
+      "T17"
+    ],
+    "milestone": "M1",
+    "week": 6,
+    "area": "llvm",
+    "type": "testing",
+    "acceptance_criteria": [
+      "Compile and run at least three small valid OptiLang programs including the sum loop.",
+      "Check stdout, process status and semantic results with platform truncation documented.",
+      "Invalid lexical, syntax, semantic and verifier cases fail clearly without stale executable output."
+    ]
+  },
+  {
+    "id": "T19",
+    "title": "Configure safe O1/O2/O3 candidate pipelines",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T02",
+      "T17"
+    ],
+    "milestone": "M2",
+    "week": 7,
+    "area": "optimization",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Load and validate a versioned O1/O2/O3 allowlist and documented O2 fallback.",
+      "Apply each pipeline through the pinned LLVM API; reject invalid configuration and candidate IDs.",
+      "Tests cover valid transformations, unknown pipelines and backend failure; arbitrary shell text is never executed."
+    ]
+  },
+  {
+    "id": "T20",
+    "title": "Define versioned LLVM IR feature schema",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T14"
+    ],
+    "milestone": "M2",
+    "week": 7,
+    "area": "llvm",
+    "type": "documentation",
+    "acceptance_criteria": [
+      "Freeze ordered static feature names, units, extraction stage and schema version.",
+      "Define counts for functions, blocks, branches, integer arithmetic, loads/stores and PHIs.",
+      "Distinguish a zero opcode count from a missing required feature and document compatibility rules."
+    ]
+  },
+  {
+    "id": "T21",
+    "title": "Implement deterministic IR feature extractor",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T20"
+    ],
+    "milestone": "M2",
+    "week": 7,
+    "area": "llvm",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Extract schema-compliant deterministic features from verified IR at the agreed stage.",
+      "Check known IR fixtures against independently counted expected feature values.",
+      "Handle empty definitions/declarations and reject invalid modules without fabricated feature rows."
+    ]
+  },
+  {
+    "id": "T22",
+    "title": "Define compiler-to-Python selector input/output contract",
+    "owner_role": "Person B",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T20"
+    ],
+    "milestone": "M2",
+    "week": 7,
+    "area": "ml",
+    "type": "documentation",
+    "acceptance_criteria": [
+      "Freeze versioned selector request/response fields, target units and allowed candidates.",
+      "Define timeout, output limits, schema/model/candidate compatibility and fallback diagnostics.",
+      "Provide illustrative protocol fixtures clearly labeled as synthetic, with validation/error examples."
+    ]
+  },
+  {
+    "id": "T23",
+    "title": "Build benchmark corpus and expected-output manifests",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T18"
+    ],
+    "milestone": "M2",
+    "week": 8,
+    "area": "benchmarking",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Add diverse deterministic supported-language benchmarks with unique program/family IDs.",
+      "Every manifest records input/workload, expected behavior and independent correctness evidence.",
+      "Audit duplicates/trivial constant folding and keep unsupported constructs out of the corpus."
+    ]
+  },
+  {
+    "id": "T24",
+    "title": "Implement benchmark runner and environment metadata capture",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T19",
+      "T23"
+    ],
+    "milestone": "M2",
+    "week": 8,
+    "area": "benchmarking",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Run manifest-defined compilation/execution using safe argument arrays and captured logs.",
+      "Record machine, OS, LLVM/compiler, flags, source/candidate hashes, seed and command metadata.",
+      "Tests cover failed executables, missing tools, timeouts and malformed manifests/results."
+    ]
+  },
+  {
+    "id": "T25",
+    "title": "Add repeated timing, warm-up, correctness, and binary-size measurement",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T24"
+    ],
+    "milestone": "M2",
+    "week": 8,
+    "area": "benchmarking",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Implement documented warm-ups, repetitions and raw timing/median/dispersion output.",
+      "Gate each candidate on correctness and record binary bytes and separated compilation/selection costs.",
+      "Harness tests verify units, aggregation, failure exclusion and metadata without asserting noisy speedups."
+    ]
+  },
+  {
+    "id": "T26",
+    "title": "Collect initial pipeline dataset and run data-quality checks",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T21",
+      "T25"
+    ],
+    "milestone": "M2",
+    "week": 9,
+    "area": "benchmarking",
+    "type": "research",
+    "acceptance_criteria": [
+      "Collect actual candidate measurements only after the executable and harness correctness gates pass.",
+      "Validate schema, units, versions, duplicates, missingness, outliers and correctness flags.",
+      "Version raw/derived records separately and freeze family split IDs, hashes and seed; report dataset size honestly."
+    ]
+  },
+  {
+    "id": "T27",
+    "title": "Implement ML training and held-out evaluation scripts",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T26"
+    ],
+    "milestone": "M2",
+    "week": 10,
+    "area": "ml",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Train a simple seeded scikit-learn model with an explicit runtime/rank target and reproducible command.",
+      "Fit preprocessing on training only, tune on grouped validation and preserve held-out families.",
+      "Record feature/candidate schemas, dependencies, hyperparameters, split IDs and model metadata; test malformed data."
+    ]
+  },
+  {
+    "id": "T28",
+    "title": "Implement ML inference, candidate validation, and safe fallback",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T22",
+      "T27"
+    ],
+    "milestone": "M2",
+    "week": 10,
+    "area": "ml",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Implement bounded inference with versioned validated inputs and finite valid candidate outputs.",
+      "Missing/incompatible model, timeout or invalid output selects documented O2 fallback with reason.",
+      "Tests cover all failure paths and model/schema compatibility; model output cannot bypass correctness checks."
+    ]
+  },
+  {
+    "id": "T29",
+    "title": "Integrate `--ml-guided` mode with compiler driver",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T17",
+      "T21",
+      "T28"
+    ],
+    "milestone": "M2",
+    "week": 10,
+    "area": "ml",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Add documented --ml-guided selection after semantic validation, IR verification and feature extraction.",
+      "Check chosen candidate/model metadata and record inference/selection overhead and fallback reason.",
+      "End-to-end tests demonstrate valid selection, inference failure fallback and model-free baseline mode."
+    ]
+  },
+  {
+    "id": "T30",
+    "title": "Run full correctness regression across configured pipelines",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T18",
+      "T19",
+      "T29"
+    ],
+    "milestone": "M3",
+    "week": 11,
+    "area": "llvm",
+    "type": "testing",
+    "acceptance_criteria": [
+      "Execute the complete supported-language regression suite across every configured candidate.",
+      "Check expected outputs, statuses and verifier results; investigate every correctness failure.",
+      "Record regressions/unsupported cases and prevent incorrect candidates contributing performance claims."
+    ]
+  },
+  {
+    "id": "T31",
+    "title": "Compare ML selection with fixed O2 and O3 baselines",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T26",
+      "T29"
+    ],
+    "milestone": "M3",
+    "week": 11,
+    "area": "evaluation",
+    "type": "research",
+    "acceptance_criteria": [
+      "Run ML, fixed O2 and fixed O3 on identical held-out workloads with the frozen measurement protocol.",
+      "Report runtime, correctness, size and compile/selection/inference overhead from actual records.",
+      "Provide reproducible commands and summaries, including regressions and missing cases."
+    ]
+  },
+  {
+    "id": "T32",
+    "title": "Implement equal-budget random-search comparison",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T24",
+      "T26"
+    ],
+    "milestone": "M3",
+    "week": 11,
+    "area": "evaluation",
+    "type": "feature",
+    "acceptance_criteria": [
+      "Define a random-selection/search budget equal to the ML deployment evaluation budget.",
+      "Sample allowlisted candidates with recorded seeds and identical correctness/timing policies.",
+      "Charge all search/compilation cost and report repeated random-policy outcomes without oracle advantage."
+    ]
+  },
+  {
+    "id": "T33",
+    "title": "Evaluate unseen programs and prevent train/test leakage",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T26",
+      "T27"
+    ],
+    "milestone": "M3",
+    "week": 11,
+    "area": "evaluation",
+    "type": "research",
+    "acceptance_criteria": [
+      "Audit split membership by program/family across inputs, candidates and measurement repetitions.",
+      "Verify preprocessing/model tuning never accesses final test data and report independent group counts.",
+      "Evaluate once on frozen unseen programs and document small-corpus/generalization limitations."
+    ]
+  },
+  {
+    "id": "T34",
+    "title": "Analyze speedup, selection regret, overhead, binary size, and variance",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P1",
+    "dependencies": [
+      "T31",
+      "T32",
+      "T33"
+    ],
+    "milestone": "M3",
+    "week": 11,
+    "area": "evaluation",
+    "type": "research",
+    "acceptance_criteria": [
+      "Compute defined speedup, finite candidate-set selection regret, size, compilation/inference/total overhead.",
+      "Report per-program results and robust aggregates/dispersion with justified uncertainty estimates.",
+      "Generate plots/tables by script from validated records; document noisy oracle ties and negative outcomes."
+    ]
+  },
+  {
+    "id": "T35",
+    "title": "Complete related-work review and state the supported research contribution",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T01"
+    ],
+    "milestone": "M3",
+    "week": 11,
+    "area": "documentation",
+    "type": "research",
+    "acceptance_criteria": [
+      "Review primary LLVM MLGO, ML-based compiler selection and autotuning/phase-ordering literature.",
+      "Compare decision space, features, targets, baselines, data splits and evaluation costs.",
+      "State evidence-supported contribution and limitations without claiming novelty for using ML alone."
+    ]
+  },
+  {
+    "id": "T36",
+    "title": "Write final report, limitations, and reproducibility appendix",
+    "owner_role": "Person A",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T30",
+      "T34",
+      "T35"
+    ],
+    "milestone": "M3",
+    "week": 12,
+    "area": "documentation",
+    "type": "documentation",
+    "acceptance_criteria": [
+      "Write problem, related work, architecture, implementation, protocol and actual evaluation findings.",
+      "Include correctness, negative results, threats to validity, limitations and reproduction commands.",
+      "Both teammates review report and appendix against versioned code/data/model/environment evidence."
+    ]
+  },
+  {
+    "id": "T37",
+    "title": "Prepare final presentation and reproducible demo",
+    "owner_role": "Person B",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T30",
+      "T34",
+      "T36"
+    ],
+    "milestone": "M3",
+    "week": 12,
+    "area": "documentation",
+    "type": "documentation",
+    "acceptance_criteria": [
+      "Prepare a short demonstration from documented build/train/compile/evaluate commands.",
+      "Presentation claims and figures trace to actual verified evaluation results.",
+      "Both teammates rehearse on a clean environment and document demo failure recovery and limitations."
+    ]
+  },
+  {
+    "id": "T38",
+    "title": "Final clean-clone verification, release tag, and handoff",
+    "owner_role": "Person B",
+    "shared": true,
+    "priority": "P1",
+    "dependencies": [
+      "T36",
+      "T37"
+    ],
+    "milestone": "M3",
+    "week": 12,
+    "area": "infrastructure",
+    "type": "infrastructure",
+    "acceptance_criteria": [
+      "Verify a fresh clone builds, tests and reproduces the documented demo and key experiments.",
+      "Record code/data/model/tool versions, known limitations and final deliverable locations.",
+      "After review and passing CI, create the agreed release tag and handoff instructions."
+    ]
+  },
+  {
+    "id": "T39",
+    "title": "Optional: test additional curated pass pipelines or ablation study",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P2",
+    "dependencies": [
+      "T31",
+      "T34"
+    ],
+    "milestone": "M3",
+    "week": 12,
+    "area": "optimization",
+    "type": "research",
+    "acceptance_criteria": [
+      "Only start after core comparisons/analysis are stable; state the additional pipeline/ablation question.",
+      "Validate every added candidate and preserve correctness, split and equal-budget controls.",
+      "Report actual incremental evidence and limitations; this P2 task never blocks required work."
+    ]
+  },
+  {
+    "id": "T40",
+    "title": "Optional: compare a second model or analyze feature importance",
+    "owner_role": "Person B",
+    "shared": false,
+    "priority": "P2",
+    "dependencies": [
+      "T27",
+      "T34"
+    ],
+    "milestone": "M3",
+    "week": 12,
+    "area": "ml",
+    "type": "research",
+    "acceptance_criteria": [
+      "Only start after model/analysis gates; define second-model or feature-importance question.",
+      "Use the same grouped splits/budgets and avoid repeated tuning against the frozen test set.",
+      "Report reproducible comparisons/importance caveats; this P2 task never blocks required work."
+    ]
+  }
+]
