@@ -466,5 +466,27 @@
     }
   ],
   "assignment_policy": "self_assign",
-  "assigned_issue_count": 0
+  "assigned_issue_count": 0,
+  "active_github_incident_at_audit": {
+    "id": "wq8305lppdc2",
+    "title": "Project updates delayed",
+    "status": "investigating",
+    "source": "https://www.githubstatus.com/api/v2/summary.json",
+    "last_status_page_update_utc": "2026-10-22T22:28:45.071Z"
+  },
+  "backlog_view": {
+    "id": "PVTV_lAHOB6GtPc4BoTojzgMMedw",
+    "name": "Backlog",
+    "number": 7,
+    "layout": "BOARD_LAYOUT",
+    "filter": "",
+    "verticalGroupByFields": {
+      "nodes": [
+        {
+          "id": "PVTSSF_lAHOB6GtPc4BoTojzhm0WYQ",
+          "name": "Status"
+        }
+      ]
+    }
+  }
 }

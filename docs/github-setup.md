@@ -139,3 +139,20 @@ Each live issue invites any contributor with access to claim it by assigning the
 All 40 add-to-project operations were retried successfully with the same existing item
 IDs (no duplicate links). Issue-side membership and native Assignees fields confirm
 40 unassigned project tasks; the inverse project listing still reports zero.
+
+Visibility investigation: the official GitHub status API reported an active
+**Project updates delayed** incident (`wq8305lppdc2`, investigating; status-page
+update 2026-10-22 22:28:45 UTC), explicitly including newly added Project items.
+Source: [GitHub status](https://www.githubstatus.com/),
+[status API snapshot source](https://www.githubstatus.com/api/v2/summary.json).
+This matches our issue-side/Project-list discrepancy; recovery timing is controlled
+by GitHub. Do not delete/recreate issues or repeatedly re-add linked items.
+
+A dedicated [Backlog view](https://github.com/users/Ahmedvini/projects/5/views/7)
+was created using the documented REST view API. It is a board with no filter and
+Status as its column field (`vertical_group_by`); GraphQL readback confirms that
+configuration. The earlier manual-grouping limitation applies to the original
+GraphQL-created views, not this new view. At this audit, the Project listing still
+contains zero items, and all 40 source issues are open and unassigned. Refresh the
+Backlog view after GitHub recovers; rerun the existing verifier before declaring
+visibility resolved.
