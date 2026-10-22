@@ -63,12 +63,12 @@ The authoritative [specification](docs/project-spec.md), Sections 13–15, super
 the earlier 27-task backlog and compressed kickoff schedule.
 
 Only purposeful files/directories are created; grammar and other modules arrive
-with their implementation tasks. License and instructor constraints remain unresolved. Person A is `Ahmedvini`; Person B is `Habibamohamed2006` (verified, repository assignment access pending).
+with their implementation tasks. License and instructor constraints remain unresolved. Tasks are open to any contributor with repository access: assign yourself when you start working on one.
 
 Repository: [Ahmedvini/optilearn](https://github.com/Ahmedvini/optilearn) (private).
 The 40 task issues and four milestones are linked from the roadmap. See
 [GitHub setup and access notes](docs/github-setup.md) for board configuration,
-verified assignments, and remaining manual steps.
+self-assignment policy, and remaining manual steps.
 
 GitHub currently confirms 40 issue-side project links, while the project's item
 listing reports zero. Board visibility verification remains blocked; the setup

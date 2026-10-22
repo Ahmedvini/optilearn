@@ -1,5 +1,12 @@
 # GitHub setup and verification
 
+Current policy (user update): all 40 tasks are open to any contributor with
+repository access. All assignees are cleared once; contributors assign themselves
+when they start work. Original role allocations and assignment counts in the
+initial setup history below are superseded. Normal provisioning preserves later
+self-assignments; only explicit `--apply --unassign` clears claims. The original
+specification/transfer manifest retain historical role guidance, not restrictions.
+
 Repository: [Ahmedvini/optilearn](https://github.com/Ahmedvini/optilearn), private,
 default branch `main`. Project:
 [OptiLearn Development Roadmap](https://github.com/users/Ahmedvini/projects/5).
@@ -121,8 +128,14 @@ Final local/review evidence:
   the recorded 40 issue links versus zero listed items. This remains a real
   unresolved setup blocker; no milestone or task was falsely closed.
 
-Next task: T01, accountable Person A. The requirements draft records the user's
+Next task: T01, available for self-assignment. The requirements draft records the user's
 confirmed engineering scope and unanswered instructor constraints. Obtain and
 record course approval before accepting T01 and formally unblocking T02/T05/T08.
 The first implementation increment remains the tested scaffold; lexer work T09
 waits for its language/interface prerequisites.
+
+Self-assignment follow-up: all 40 task issues remain open and now have zero assignees.
+Each live issue invites any contributor with access to claim it by assigning themselves.
+All 40 add-to-project operations were retried successfully with the same existing item
+IDs (no duplicate links). Issue-side membership and native Assignees fields confirm
+40 unassigned project tasks; the inverse project listing still reports zero.

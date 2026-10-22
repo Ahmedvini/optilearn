@@ -1,5 +1,10 @@
 # Twelve-week development roadmap
 
+Current ownership policy: all tasks are available to any contributor with repository
+access. Claim a task by assigning yourself when starting work. The Person A/B columns
+below retain the original plan as advisory expertise only; they are not assignments.
+This user-directed policy supersedes the specification's fixed owner allocation.
+
 Sections 13–15 of [the specification](project-spec.md) are authoritative. The
 40-task [transfer manifest](backlog.json) preserves Section 14 titles, roles,
 priorities, dependencies and milestones. Weeks below are delivery targets derived
@@ -43,7 +48,7 @@ Review the board at least twice weekly; do not close milestones until gates pass
 Unconfirmed instructor requirements and usernames remain explicit blockers; draft
 setup work is authorized but does not resolve them.
 
-| Task | Accountable role | Priority | Area | Planned week | Milestone | Blocked by |
+| Task | Original planning role (advisory) | Priority | Area | Planned week | Milestone | Blocked by |
 |---|---|---|---|---:|---|---|
 | [T01 #1](https://github.com/Ahmedvini/optilearn/issues/1) — Confirm course requirements, allowed tools, and submission constraints | Person A | P0 | documentation | 1 | M0 | — |
 | [T02 #2](https://github.com/Ahmedvini/optilearn/issues/2) — Pin C++ standard and compatible LLVM toolchain | Person B | P0 | infrastructure | 1 | M0 | [T01 #1](https://github.com/Ahmedvini/optilearn/issues/1) |

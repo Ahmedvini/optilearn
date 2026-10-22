@@ -59,3 +59,26 @@ def test_rerun_preserves_human_progress_and_rejects_body_overwrite():
     assert backlog.safe_body_update(original, target) == "- GitHub assignment: @verified\n- [x] Verified behavior\n"
     with pytest.raises(ValueError, match="edited"):
         backlog.safe_body_update(original + "Human implementation notes\n", target)
+
+
+def test_default_provisioning_preserves_self_assigned_work():
+    issue = {"body": "current", "assignees": [{"login": "contributor"}]}
+    assert backlog.issue_update_payload(issue, "current") == {}
+    assert backlog.issue_update_payload(issue, "updated") == {"body": "updated"}
+    assert backlog.issue_update_payload(issue, "current", clear_assignees=True) == {"assignees": []}
+
+
+def test_owner_policy_migration_preserves_checked_criteria():
+    tasks = backlog.load_tasks()
+    target = backlog.issue_body(tasks[0], tasks)
+    current_owner = target.split("## Owner\n", 1)[1].split("\n## Planned window", 1)[0]
+    legacy_owner = ("- Accountable role: Person A\n"
+                    "- Collaborator(s): Person B\n"
+                    "- GitHub assignment: @Ahmedvini: verified account and repository assignment eligibility.\n")
+    existing = target.replace(current_owner, legacy_owner).replace("- [ ]", "- [x]", 1)
+    migrated = backlog.safe_body_update(existing, target)
+    assert "open to any contributor" in migrated
+    assert "- [x]" in migrated
+    assert "Accountable role" not in migrated
+    with pytest.raises(ValueError, match="edited"):
+        backlog.safe_body_update(existing + "Human notes\n", target)

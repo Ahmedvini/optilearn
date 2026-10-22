@@ -9,7 +9,8 @@
         "Priority": "P2",
         "Area": "ML",
         "Planned Week": "Week 12"
-      }
+      },
+      "assignees": []
     },
     "39": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OuM",
@@ -18,7 +19,8 @@
         "Priority": "P2",
         "Area": "optimization",
         "Planned Week": "Week 12"
-      }
+      },
+      "assignees": []
     },
     "38": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OpU",
@@ -27,7 +29,8 @@
         "Priority": "P1",
         "Area": "infrastructure",
         "Planned Week": "Week 12"
-      }
+      },
+      "assignees": []
     },
     "37": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OkI",
@@ -36,7 +39,8 @@
         "Priority": "P1",
         "Area": "documentation",
         "Planned Week": "Week 12"
-      }
+      },
+      "assignees": []
     },
     "36": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2Oek",
@@ -45,7 +49,8 @@
         "Priority": "P1",
         "Area": "documentation",
         "Planned Week": "Week 12"
-      }
+      },
+      "assignees": []
     },
     "35": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OaI",
@@ -54,7 +59,8 @@
         "Priority": "P1",
         "Area": "documentation",
         "Planned Week": "Week 11"
-      }
+      },
+      "assignees": []
     },
     "34": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OWI",
@@ -63,7 +69,8 @@
         "Priority": "P1",
         "Area": "evaluation",
         "Planned Week": "Week 11"
-      }
+      },
+      "assignees": []
     },
     "33": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OSU",
@@ -72,7 +79,8 @@
         "Priority": "P1",
         "Area": "evaluation",
         "Planned Week": "Week 11"
-      }
+      },
+      "assignees": []
     },
     "32": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2ONc",
@@ -81,7 +89,8 @@
         "Priority": "P1",
         "Area": "evaluation",
         "Planned Week": "Week 11"
-      }
+      },
+      "assignees": []
     },
     "31": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OIY",
@@ -90,7 +99,8 @@
         "Priority": "P1",
         "Area": "evaluation",
         "Planned Week": "Week 11"
-      }
+      },
+      "assignees": []
     },
     "30": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2OB0",
@@ -99,7 +109,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 11"
-      }
+      },
+      "assignees": []
     },
     "29": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2N94",
@@ -108,7 +119,8 @@
         "Priority": "P1",
         "Area": "ML",
         "Planned Week": "Week 10"
-      }
+      },
+      "assignees": []
     },
     "28": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2N4g",
@@ -117,7 +129,8 @@
         "Priority": "P1",
         "Area": "ML",
         "Planned Week": "Week 10"
-      }
+      },
+      "assignees": []
     },
     "27": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2N0s",
@@ -126,7 +139,8 @@
         "Priority": "P1",
         "Area": "ML",
         "Planned Week": "Week 10"
-      }
+      },
+      "assignees": []
     },
     "26": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2NvQ",
@@ -135,7 +149,8 @@
         "Priority": "P1",
         "Area": "benchmarking",
         "Planned Week": "Week 9"
-      }
+      },
+      "assignees": []
     },
     "25": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2Nqw",
@@ -144,7 +159,8 @@
         "Priority": "P1",
         "Area": "benchmarking",
         "Planned Week": "Week 8"
-      }
+      },
+      "assignees": []
     },
     "24": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2Nlk",
@@ -153,7 +169,8 @@
         "Priority": "P1",
         "Area": "benchmarking",
         "Planned Week": "Week 8"
-      }
+      },
+      "assignees": []
     },
     "23": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2NgQ",
@@ -162,7 +179,8 @@
         "Priority": "P1",
         "Area": "benchmarking",
         "Planned Week": "Week 8"
-      }
+      },
+      "assignees": []
     },
     "22": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2NbI",
@@ -171,7 +189,8 @@
         "Priority": "P1",
         "Area": "ML",
         "Planned Week": "Week 7"
-      }
+      },
+      "assignees": []
     },
     "21": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2NWE",
@@ -180,7 +199,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 7"
-      }
+      },
+      "assignees": []
     },
     "20": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2NR4",
@@ -189,7 +209,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 7"
-      }
+      },
+      "assignees": []
     },
     "19": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2NM8",
@@ -198,7 +219,8 @@
         "Priority": "P1",
         "Area": "optimization",
         "Planned Week": "Week 7"
-      }
+      },
+      "assignees": []
     },
     "18": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2NIE",
@@ -207,7 +229,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 6"
-      }
+      },
+      "assignees": []
     },
     "17": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2ND4",
@@ -216,7 +239,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 6"
-      }
+      },
+      "assignees": []
     },
     "16": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2M_8",
@@ -225,7 +249,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 5"
-      }
+      },
+      "assignees": []
     },
     "15": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2M8A",
@@ -234,7 +259,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 6"
-      }
+      },
+      "assignees": []
     },
     "14": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2M3M",
@@ -243,7 +269,8 @@
         "Priority": "P1",
         "Area": "LLVM",
         "Planned Week": "Week 5"
-      }
+      },
+      "assignees": []
     },
     "13": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2Mz8",
@@ -252,7 +279,8 @@
         "Priority": "P1",
         "Area": "semantic analysis",
         "Planned Week": "Week 4"
-      }
+      },
+      "assignees": []
     },
     "12": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2Mug",
@@ -261,7 +289,8 @@
         "Priority": "P1",
         "Area": "semantic analysis",
         "Planned Week": "Week 4"
-      }
+      },
+      "assignees": []
     },
     "11": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MqA",
@@ -270,7 +299,8 @@
         "Priority": "P1",
         "Area": "frontend",
         "Planned Week": "Week 3"
-      }
+      },
+      "assignees": []
     },
     "10": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MlU",
@@ -279,7 +309,8 @@
         "Priority": "P1",
         "Area": "frontend",
         "Planned Week": "Week 3"
-      }
+      },
+      "assignees": []
     },
     "9": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MhY",
@@ -288,7 +319,8 @@
         "Priority": "P1",
         "Area": "frontend",
         "Planned Week": "Week 2"
-      }
+      },
+      "assignees": []
     },
     "8": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2Mc0",
@@ -297,7 +329,8 @@
         "Priority": "P0",
         "Area": "infrastructure",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     },
     "7": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MXQ",
@@ -306,7 +339,8 @@
         "Priority": "P1",
         "Area": "documentation",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     },
     "6": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MTU",
@@ -315,7 +349,8 @@
         "Priority": "P0",
         "Area": "frontend",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     },
     "5": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MOE",
@@ -324,7 +359,8 @@
         "Priority": "P0",
         "Area": "frontend",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     },
     "4": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MJE",
@@ -333,7 +369,8 @@
         "Priority": "P1",
         "Area": "infrastructure",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     },
     "3": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MEk",
@@ -342,7 +379,8 @@
         "Priority": "P0",
         "Area": "infrastructure",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     },
     "2": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2MAA",
@@ -351,7 +389,8 @@
         "Priority": "P0",
         "Area": "infrastructure",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     },
     "1": {
       "item_id": "PVTI_lAHOB6GtPc4BoTojzhC2L7E",
@@ -360,7 +399,8 @@
         "Priority": "P0",
         "Area": "documentation",
         "Planned Week": "Week 1"
-      }
+      },
+      "assignees": []
     }
   },
   "views": [
@@ -424,5 +464,7 @@
         "nodes": []
       }
     }
-  ]
+  ],
+  "assignment_policy": "self_assign",
+  "assigned_issue_count": 0
 }

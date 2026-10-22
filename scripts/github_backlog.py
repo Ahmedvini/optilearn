@@ -84,39 +84,20 @@ def labels_for(task):
     return [f'type: {task["type"]}', f'priority: {task["priority"]}', f'area: {task["area"]}']
 
 
-def team_mapping():
-    path = ROOT / "docs/team.json"
-    return json.loads(path.read_text()) if path.exists() else {}
-
-
-def assigned_users(task):
-    owner = team_mapping().get(task["owner_role"], {})
-    return [owner["login"]] if owner.get("assignable") else []
-
-
-def assignment_note(task):
-    owner = team_mapping().get(task["owner_role"], {})
-    if not owner:
-        return "Unresolved role-to-username mapping; leave unassigned."
-    if owner.get("assignable"):
-        return f'@{owner["login"]}: verified account and repository assignment eligibility.'
-    return f'@{owner["login"]}: verified account; repository assignment eligibility unavailable (HTTP 404); left unassigned pending access.'
-
-
 def issue_body(task, tasks, issues=None):
     def reference(ident):
         return f'#{issues[ident]["number"]} ({ident})' if issues else ident
     blocked = ", ".join(reference(d) for d in task["dependencies"]) or "None"
     blocks = ", ".join(reference(t["id"]) for t in tasks if task["id"] in t["dependencies"]) or "None"
-    collaborator = "Person B" if task["owner_role"] == "Person A" else "Person A"
     criteria = "\n".join(f"- [ ] {c}" for c in task["acceptance_criteria"])
     return f'''## Objective
 {task["title"]}. Deliver this bounded task according to the authoritative project specification.
 
 ## Owner
-- Accountable role: {task["owner_role"]}
-- Collaborator(s): {collaborator if task["shared"] else "Other teammate reviews interfaces and PR"}
-- GitHub assignment: {assignment_note(task)}
+- Availability: open to any contributor with repository access.
+- Claiming: assign yourself when you start work; the contributor doing the task owns it.
+- Collaboration: coordinate dependencies and request another contributor's review.
+- GitHub assignment: self-assignment only; no automatic assignment by role.
 
 ## Planned window
 Week {task["week"]} / Milestone {task["milestone"]} ({MILESTONES[task["milestone"]][1]})
@@ -146,6 +127,16 @@ def safe_body_update(existing, target, newly_created=False):
     """Preserve progress and refuse to replace later human edits on a rerun."""
     if newly_created or existing == target:
         return target
+    legacy_owner = re.compile(
+        r"## Owner\n- Accountable role: Person [AB]\n"
+        r"- Collaborator\(s\): (?:Person [AB]|Other teammate reviews interfaces and PR)\n"
+        r"- GitHub assignment: [^\n]*\n"
+    )
+    target_owner = re.search(r"## Owner\n.*?(?=\n## Planned window)", target, re.DOTALL)
+    if target_owner and legacy_owner.search(existing):
+        migrated = legacy_owner.sub(lambda _: target_owner[0], existing)
+        if normalized_checkboxes(migrated) == normalized_checkboxes(target):
+            return migrated
     pattern = r"^- GitHub assignment:.*$"
     current_contract = re.sub(pattern, "", normalized_checkboxes(existing), flags=re.MULTILINE)
     target_contract = re.sub(pattern, "", normalized_checkboxes(target), flags=re.MULTILINE)
@@ -153,6 +144,16 @@ def safe_body_update(existing, target, newly_created=False):
         raise ValueError("Existing issue body was edited; review it manually before provisioning again")
     assignment = re.search(pattern, target, flags=re.MULTILINE)
     return re.sub(pattern, lambda _: assignment[0], existing, flags=re.MULTILINE)
+
+
+def issue_update_payload(issue, body, clear_assignees=False):
+    """Preserve self-claimed work unless a one-time reset was explicitly requested."""
+    payload = {}
+    if issue["body"] != body:
+        payload["body"] = body
+    if clear_assignees and issue["assignees"]:
+        payload["assignees"] = []
+    return payload
 
 
 def task_issues(repo):
@@ -175,25 +176,16 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--apply", action="store_true")
     group.add_argument("--verify", action="store_true")
+    parser.add_argument("--unassign", action="store_true",
+                        help="Clear existing assignees once, with --apply; normal reruns preserve claims")
     args = parser.parse_args()
+    if args.unassign and not args.apply:
+        parser.error("--unassign requires --apply")
     tasks = load_tasks()
     if not args.apply and not args.verify:
         print("Validated local plan: 40 tasks, 4 milestones, no mutations.")
         return
     repo = args.repo
-    team = team_mapping()
-    if team:
-        eligible = {user["login"].lower() for user in pages(f"repos/{repo}/assignees")}
-        for role, account in team.items():
-            user = api(f'users/{account["login"]}')
-            if user["login"].lower() != account["login"].lower():
-                raise ValueError(f"Account verification failed: {role}")
-            actual = user["login"].lower() in eligible
-            if not args.apply and account.get("assignable") != actual:
-                raise ValueError(f"Eligibility changed for {role}; inspect and refresh the mapping")
-            account.update(login=user["login"], account_verified=True, assignable=actual)
-        if args.apply:
-            (ROOT / "docs/team.json").write_text(json.dumps(team, indent=2) + "\n")
     milestones = {m["title"]: m for m in pages(f"repos/{repo}/milestones?state=all")}
     if args.apply:
         # Reuse exact labels; never modify or remove unrelated labels.
@@ -230,9 +222,10 @@ def main():
         for task in tasks:
             issue = issues[task["id"]]
             body = safe_body_update(issue["body"], issue_body(task, tasks, issues), task["id"] in newly_created)
-            assignees = assigned_users(task)
-            if issue["body"] != body or sorted(a["login"] for a in issue["assignees"]) != sorted(assignees):
-                api(f'repos/{repo}/issues/{issue["number"]}', "PATCH", {"body": body, "assignees": assignees})
+            payload = issue_update_payload(issue, body, clear_assignees=args.unassign)
+            if payload:
+                api(f'repos/{repo}/issues/{issue["number"]}', "PATCH", payload)
+                print(f'Updated {task["id"]}: self-assignment policy', flush=True)
     issues = task_issues(repo)
     if set(issues) != {t["id"] for t in tasks}:
         raise ValueError("Missing/unexpected task IDs in remote backlog")
@@ -245,8 +238,8 @@ def main():
             raise ValueError(f'Invalid milestone/date: {task["id"]}')
         if not set(labels_for(task)) <= {label["name"] for label in issue["labels"]}:
             raise ValueError(f'Labels differ: {task["id"]}')
-        if sorted(a["login"] for a in issue["assignees"]) != sorted(assigned_users(task)):
-            raise ValueError(f'Unverified or incorrect assignment: {task["id"]}')
+        if args.unassign and issue["assignees"]:
+            raise ValueError(f'Assignees remain after explicit reset: {task["id"]}')
     count = sum(bool(issue["assignees"]) for issue in issues.values())
     print(f"Verified exactly 40 task issues: titles, criteria, roles, weeks, priorities, areas, milestones, dependencies; {count} assigned.")
     if args.apply:

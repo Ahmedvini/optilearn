@@ -2,8 +2,8 @@
 
 This is the first actionable P0 task. The user has supplied the engineering
 scope in `project-spec.md`; no instructor approval or course rubric is present.
-This record is a draft and does not close T01. Person A is accountable, Person B
-contributes. The user supplied Person A as `Ahmedvini` and Person B as
+This record is a draft and does not close T01. Any contributor may claim T01
+by assigning themselves when they start work. The user supplied Person A as `Ahmedvini` and Person B as
 `Habibamohamed2006`; both accounts are verified. Person B is not yet assignable
 in the private repository.
 

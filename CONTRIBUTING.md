@@ -11,11 +11,16 @@ Generate Flex/Bison output under the build directory. Never commit generated
 models, data, binaries, credentials, or benchmark output. Every bug fix should
 include a behavioral regression test when practical.
 
+Tasks are open to any contributor with repository access. Start with an unassigned,
+dependency-ready task, assign yourself when you start work, and move it to
+In Progress. Coordinate before taking over someone else's claimed task. Request
+another contributor's review and release your assignment if you stop working on it.
+No task is automatically assigned by person, role, or specialization.
+
 Review the board twice weekly and record evidence and next actions at the end of
-each relative week. Person A owns frontend/correctness; Person B owns tooling,
-ML, and evaluation. Shared tasks retain one accountable owner. Verified mapping: Person A is `Ahmedvini`, Person B is `Habibamohamed2006`.
-Person B currently lacks repository assignment eligibility. CODEOWNERS is deferred
-until both teammates have verified write access; the team split still governs work.
+each relative week. Person A/B labels in the original specification are historical
+planning guidance, not ownership restrictions. The user's self-assignment policy
+supersedes that allocation. GitHub permissions still apply to this private repository.
 
 No software license has been selected. Do not add one or assume redistribution
 rights without the authors' decision.
