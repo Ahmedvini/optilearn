@@ -38,14 +38,18 @@ optilearn_warnings(optilearn_frontend)
 
 separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND "${LLVM_DEFINITIONS}")
 llvm_map_components_to_libnames(LLVM_LIBS Core Passes Support)
-add_library(optilearn_llvm src/llvm/codegen.cpp)
+add_library(optilearn_llvm src/llvm/codegen.cpp src/llvm/pipelines.cpp)
 target_link_libraries(optilearn_llvm PUBLIC optilearn_frontend ${LLVM_LIBS})
 target_include_directories(optilearn_llvm SYSTEM PUBLIC ${LLVM_INCLUDE_DIRS})
 target_compile_options(optilearn_llvm PUBLIC ${LLVM_DEFINITIONS_LIST})
 optilearn_warnings(optilearn_llvm)
 
-add_executable(optilearn src/driver/main.cpp)
+add_executable(optilearn src/driver/main.cpp src/driver/selector.cpp)
 target_link_libraries(optilearn PRIVATE optilearn_llvm)
+target_compile_definitions(optilearn PRIVATE
+  OPTILEARN_DEFAULT_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/config/pipelines.json"
+  OPTILEARN_DEFAULT_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/ml/models/model.json"
+  OPTILEARN_SELECTOR="${CMAKE_CURRENT_SOURCE_DIR}/ml/selector.py")
 optilearn_warnings(optilearn)
 
 if(BUILD_TESTING)

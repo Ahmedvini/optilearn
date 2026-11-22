@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "programs": [
+    {
+      "id": "branch_sum",
+      "family": "branch_sum",
+      "source": "benchmarks/sources/branch_sum.opt",
+      "input": 900000,
+      "expected": 46271699
+    },
+    {
+      "id": "collatz",
+      "family": "collatz",
+      "source": "benchmarks/sources/collatz.opt",
+      "input": 70000,
+      "expected": 3675420
+    },
+    {
+      "id": "digit_sum",
+      "family": "digit_sum",
+      "source": "benchmarks/sources/digit_sum.opt",
+      "input": 300000,
+      "expected": 7050003
+    },
+    {
+      "id": "divisor_count",
+      "family": "divisor_count",
+      "source": "benchmarks/sources/divisor_count.opt",
+      "input": 24000,
+      "expected": 245792
+    },
+    {
+      "id": "euclid",
+      "family": "euclid",
+      "source": "benchmarks/sources/euclid.opt",
+      "input": 180000,
+      "expected": 771291
+    },
+    {
+      "id": "fibonacci",
+      "family": "fibonacci",
+      "source": "benchmarks/sources/fibonacci.opt",
+      "input": 900000,
+      "expected": 36436
+    },
+    {
+      "id": "modular_power",
+      "family": "modular_power",
+      "source": "benchmarks/sources/modular_power.opt",
+      "input": 140000,
+      "expected": 5381
+    },
+    {
+      "id": "modular_sum",
+      "family": "modular_sum",
+      "source": "benchmarks/sources/modular_sum.opt",
+      "input": 900000,
+      "expected": 13649
+    },
+    {
+      "id": "piecewise",
+      "family": "piecewise",
+      "source": "benchmarks/sources/piecewise.opt",
+      "input": 900000,
+      "expected": 121679574
+    },
+    {
+      "id": "rolling_hash",
+      "family": "rolling_hash",
+      "source": "benchmarks/sources/rolling_hash.opt",
+      "input": 450000,
+      "expected": 7096
+    }
+  ]
+}

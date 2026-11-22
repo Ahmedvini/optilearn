@@ -1,5 +1,7 @@
 """Check the CLI, diagnostics, and executable behavior across LLVM pipelines."""
 
+import hashlib
+import json
 import os
 import pathlib
 import signal
@@ -10,6 +12,10 @@ import unittest
 
 DRIVER = str(pathlib.Path(sys.argv.pop(1)).resolve())
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from ml.contracts import CANDIDATES, FEATURES, canonical, digest_bytes
+from ml.model import DIMENSIONS
 
 
 class DriverContract(unittest.TestCase):
@@ -125,6 +131,92 @@ class DriverContract(unittest.TestCase):
         result = self.run_driver("compile", self.source, "--emit-ir", self.directory / "missing" / "out")
         self.assertEqual(result.returncode, 1)
         self.assertIn("cannot stage output", result.stderr)
+
+    def test_features_and_config_validation(self):
+        self.source.write_text("int main() { int x = 5; return x + 1; }")
+        feature_result = self.run_driver("features", self.source)
+        self.assertEqual(feature_result.returncode, 0, feature_result.stderr)
+        record = json.loads(feature_result.stdout)
+        self.assertEqual(record["program_id"], hashlib.sha256(self.source.read_bytes()).hexdigest())
+        self.assertEqual(record["features"], dict.fromkeys(FEATURES, 0) | {
+            "functions": 1, "basic_blocks": 1, "instructions": 5,
+            "int_add": 1, "loads": 1, "stores": 1,
+        })
+        config = self.directory / "unsafe.json"
+        candidate_config = json.loads((ROOT / "config/pipelines.json").read_text())
+        candidate_config["candidates"][1]["llvm_pipeline"] = "default<O2>,print"
+        config.write_text(json.dumps(candidate_config))
+        result = self.run_driver("compile", self.source, "--config", config, "--ml-guided")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("invalid pipeline config", result.stderr)
+
+    def model_file(self):
+        model = {
+            "schema_version": 1, "feature_schema_version": 1,
+            "candidates": CANDIDATES, "features": list(FEATURES), "training": {},
+            "parameters": {"intercept": 7.0, "coefficients": [0.0] * DIMENSIONS,
+                           "means": [0.0] * DIMENSIONS, "scales": [1.0] * DIMENSIONS},
+        }
+        model["parameters"]["coefficients"][len(FEATURES)] = -1.0
+        model["model_version"] = digest_bytes(canonical(model))
+        path = self.directory / "model with spaces.json"
+        path.write_text(json.dumps(model))
+        return path, model["model_version"]
+
+    def report(self, result):
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prefix = "optilearn-report "
+        return json.loads(next(line[len(prefix):] for line in result.stderr.splitlines()
+                               if line.startswith(prefix)))
+
+    def test_ml_guided_and_baseline_modes(self):
+        self.source.write_text("int main() { return 42; }")
+        model, version = self.model_file()
+        observed = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
+                                   "--emit-exe", self.output, "--report")
+        report = self.report(observed)
+        self.assertEqual(report["pipeline"], "O1")
+        self.assertEqual(report["model_version"], version)
+        self.assertGreaterEqual(report["selector_ns"], report["inference_ns"])
+        self.assertGreater(report["inference_ns"], 0)
+        self.assertIsNone(report["fallback_reason"])
+        self.assertEqual(subprocess.run([self.output], timeout=5, check=False).returncode, 42)
+
+        baseline = self.report(self.run_driver("compile", self.source, "--report",
+                                               env=dict(os.environ, PATH="")))
+        self.assertEqual(baseline["pipeline"], "O2")
+        self.assertEqual(baseline["selector_ns"], 0)
+        self.assertIsNone(baseline["fallback_reason"])
+
+    def test_ml_rejects_incompatible_bounded_responses(self):
+        self.source.write_text("int main() { return 42; }")
+        model, _ = self.model_file()
+        substitute = self.directory / "selector.py"
+        invalid_candidate = {
+            "schema_version": 1, "feature_schema_version": 1, "candidates": CANDIDATES,
+            "selected_pipeline": "O0", "inference_time_ns": 0, "predicted_runtime_ns": 1.0,
+            "model_version": "0" * 64,
+        }
+        for script, expected in [
+            ("print('not JSON')", "invalid selector response"),
+            (f"print({json.dumps(invalid_candidate)!r})", "incompatible selector response"),
+            ("print('x' * 20000)", "selector response exceeds 16 KiB"),
+            ("import time; time.sleep(20)", "selector timed out"),
+        ]:
+            with self.subTest(expected=expected):
+                substitute.write_text(script)
+                result = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
+                                         "--selector", substitute, "--report")
+                observed = self.report(result)
+                self.assertEqual(observed["pipeline"], "O2")
+                self.assertEqual(observed["fallback_reason"], expected)
+                self.assertIn("ret i32 42", result.stdout)
+        model.write_text("[]")
+        bad_model = self.run_driver("compile", self.source, "--ml-guided", "--model", model, "--report")
+        self.assertEqual(self.report(bad_model)["fallback_reason"], "invalid or incompatible model")
+        missing = self.run_driver("compile", self.source, "--ml-guided",
+                                  "--model", self.directory / "absent.json", "--report")
+        self.assertEqual(self.report(missing)["fallback_reason"], "model file is missing")
 
 
 if __name__ == "__main__":
