@@ -1,18 +1,12 @@
-# ML status
+# Pipeline selection
 
-Python 3.12 and `requirements.txt` define the initial reproducible environment.
-Only candidate-configuration checks exist. Feature extraction (T20/T21), training
-(T27), inference (T28), and evaluation (T31–T34) are not implemented. There are
-no trained models or datasets. See [the protocol](../docs/experiment-protocol.md).
+The training workflow fits a scikit-learn Ridge regressor to log median workload
+duration. It validates the dataset split and fits preprocessing using training
+families before choosing a penalty on validation families. The output is a
+versioned JSON model that the Python standard-library selector can score without
+loading scikit-learn.
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r ml/requirements.txt
-.venv/bin/python -m pytest ml/tests -q
-```
-
-The compiler's fixed mode will remain independent of Python/model artifacts.
-Training artifacts must record feature schema, ordered feature names, LLVM and
-candidate configuration hashes, split IDs, random seed, dependency versions,
-training command, and model version. Only trusted locally produced model files
-may be loaded; pickle/joblib artifacts can execute code.
+Follow the [reproduction commands](../docs/experiment-protocol.md) to collect data
+and train. Use `optilearn compile SOURCE --ml-guided --model MODEL --report` to see
+the selected pipeline, model version and timing. See the [feature and selector
+contracts](../docs/selector-protocol.md) for compatibility and fallback behavior.

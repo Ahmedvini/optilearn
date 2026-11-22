@@ -26,8 +26,8 @@ a schema bump and retraining. JSON object key order has no meaning.
 `optilearn features SOURCE` returns the feature schema version, a `program_id`
 equal to the lowercase SHA-256 of the exact source bytes, and a `features` object.
 The compiler's selector request adds `schema_version: 1` and
-`candidates: ["O1","O2","O3"]`. The selector consumes a single JSON object and
-returns a single object. A synthetic request for a constant-return program is:
+`candidates: ["O1","O2","O3"]`. The selector reads one JSON object from a temporary request file and returns one
+JSON object on stdout. A synthetic request for a constant-return program is:
 
 ```json
 {"schema_version":1,"feature_schema_version":1,"program_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","candidates":["O1","O2","O3"],"features":{"functions":1,"basic_blocks":1,"instructions":1,"branches":0,"int_add":0,"int_sub":0,"int_mul":0,"signed_div":0,"signed_rem":0,"loads":0,"stores":0,"phis":0}}

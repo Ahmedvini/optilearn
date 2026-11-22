@@ -5,7 +5,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 include(CTest)
-option(OPTILEARN_REQUIRE_FRONTEND_TOOLS "Require GNU Bison 3.8+ and Flex 2.6+" OFF)
 
 # Use the exact inspected LLVM package; changing it requires a compatibility review.
 find_package(LLVM 18.1.3 EXACT REQUIRED CONFIG)

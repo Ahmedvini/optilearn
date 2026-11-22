@@ -1,5 +1,6 @@
-# Generated experiment output
+# Evaluation output
 
-This directory is reserved for locally generated experiment output and is ignored
-except for this document. There are no measurements yet. T26 will define versioned
-manifests and hashes for externally stored datasets and reproducible summaries.
+Generated raw measurements, models and reports stay outside version control.
+The [initial held-out summary](../docs/held-out-results.md) records results and
+artifact hashes. Follow the [experiment protocol](../docs/experiment-protocol.md)
+to generate a fresh report here.
