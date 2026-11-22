@@ -13,7 +13,7 @@
     "acceptance_criteria": [
       "Record instructor-approved tools, required features, and submission artifacts with provenance.",
       "Confirm deadline, availability, collaboration rules and scope exclusions; list unanswered questions explicitly.",
-      "Both teammates review the scope record; do not infer course approval from the project prompt."
+      "Review the scope record and cite any course approval."
     ]
   },
   {
@@ -89,7 +89,7 @@
     "acceptance_criteria": [
       "Document tokens, grammar, precedence, associativity, scopes, functions and unsupported constructs.",
       "Specify integer ranges, overflow, division errors, returns, entry point and observable results.",
-      "Both teammates review the v1 subset and examples before frontend implementation."
+      "Verify the documented v1 subset and examples against the frontend and compiler tests."
     ]
   },
   {
@@ -108,7 +108,7 @@
     "acceptance_criteria": [
       "Document owned AST nodes, source ranges, diagnostic shape and symbol/type interfaces.",
       "Define LLVMContext/Module lifetime and stage failure contracts before modules diverge.",
-      "Review parser semantic-value adapter and AST integration checkpoint with both teammates."
+      "Verify parser semantic values and owned AST integration against the frontend tests."
     ]
   },
   {
@@ -700,7 +700,7 @@
     "acceptance_criteria": [
       "Write problem, related work, architecture, implementation, protocol and actual evaluation findings.",
       "Include correctness, negative results, threats to validity, limitations and reproduction commands.",
-      "Both teammates review report and appendix against versioned code/data/model/environment evidence."
+      "Verify the report and appendix against versioned code, data, model and environment evidence."
     ]
   },
   {
@@ -721,7 +721,7 @@
     "acceptance_criteria": [
       "Prepare a short demonstration from documented build/train/compile/evaluate commands.",
       "Presentation claims and figures trace to actual verified evaluation results.",
-      "Both teammates rehearse on a clean environment and document demo failure recovery and limitations."
+      "Rehearse in a fresh clone and document demo failure recovery and limitations."
     ]
   },
   {

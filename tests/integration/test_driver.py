@@ -188,22 +188,39 @@ class DriverContract(unittest.TestCase):
         self.assertEqual(baseline["selector_ns"], 0)
         self.assertIsNone(baseline["fallback_reason"])
 
+        self.source.write_text("int main() { return missing; }")
+        self.output.unlink()
+        invalid = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
+                                  "--emit-exe", self.output)
+        self.assertEqual(invalid.returncode, 1)
+        self.assertIn("undeclared variable", invalid.stderr)
+        self.assertFalse(self.output.exists())
+
     def test_ml_rejects_incompatible_bounded_responses(self):
         self.source.write_text("int main() { return 42; }")
         model, _ = self.model_file()
         substitute = self.directory / "selector.py"
-        invalid_candidate = {
+        valid_response = {
             "schema_version": 1, "feature_schema_version": 1, "candidates": CANDIDATES,
-            "selected_pipeline": "O0", "inference_time_ns": 0, "predicted_runtime_ns": 1.0,
+            "selected_pipeline": "O1", "inference_time_ns": 0, "predicted_runtime_ns": 1.0,
             "model_version": "0" * 64,
         }
-        for script, expected in [
+        incompatible_responses = [
+            {"selected_pipeline": "O0"}, {"predicted_runtime_ns": 0},
+            {"feature_schema_version": 2}, {"candidates": ["O1", "O2"]},
+            {"model_version": "unknown"}, {"inference_time_ns": -1},
+        ]
+        scripts = [
             ("print('not JSON')", "invalid selector response"),
-            (f"print({json.dumps(invalid_candidate)!r})", "incompatible selector response"),
             ("print('x' * 20000)", "selector response exceeds 16 KiB"),
             ("import time; time.sleep(20)", "selector timed out"),
-        ]:
-            with self.subTest(expected=expected):
+            ("raise SystemExit(4)", "selector process failed"),
+        ] + [
+            (f"print({json.dumps(valid_response | response)!r})", "incompatible selector response")
+            for response in incompatible_responses
+        ]
+        for script, expected in scripts:
+            with self.subTest(script=script):
                 substitute.write_text(script)
                 result = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
                                          "--selector", substitute, "--report")
@@ -217,6 +234,21 @@ class DriverContract(unittest.TestCase):
         missing = self.run_driver("compile", self.source, "--ml-guided",
                                   "--model", self.directory / "absent.json", "--report")
         self.assertEqual(self.report(missing)["fallback_reason"], "model file is missing")
+
+    def test_ml_unavailable_python_or_temp_directory_uses_baseline(self):
+        self.source.write_text("int main() { return 42; }")
+        model, _ = self.model_file()
+        for env, expected in (
+            (dict(os.environ, PATH=""), "cannot launch Python selector"),
+            (dict(os.environ, TMPDIR=str(self.directory / "missing")), "cannot stage selector request"),
+        ):
+            with self.subTest(expected=expected):
+                result = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
+                                         "--report", env=env)
+                observed = self.report(result)
+                self.assertEqual(observed["pipeline"], "O2")
+                self.assertEqual(observed["fallback_reason"], expected)
+                self.assertIn("ret i32 42", result.stdout)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,9 @@
 # GitHub setup and verification
 
 The entries below record the initial provisioning audit. The project later
-adopted an [independent OptiLearn scope](requirements.md).
+adopted an [independent, individually maintained scope](requirements.md).
+The issue provisioner preserves existing self-assignments and verifies the
+current issue template.
 
 Repository: [Ahmedvini/optilearn](https://github.com/Ahmedvini/optilearn), private,
 default branch `main`. Project:
@@ -14,7 +16,7 @@ Planned delivery weeks/areas are mapped explicitly in [the roadmap](roadmap.md)
 because the supplied Section 14 tables do not actually include those columns.
 [Issue URL manifest](github-issues.json) records each actual number/URL/node ID.
 The provisioner checks task titles, acceptance criteria, role, week, priority, area,
-milestone, labels, actual dependency references, and verified assignments.
+milestone, labels, ownership policy, and actual dependency references.
 
 Four milestones have no due dates: M0 Week 1 (8 tasks), M1 Weeks 2–6 (10),
 M2 Weeks 7–10 (11), M3 Weeks 11–12 (11). Eighteen requested category labels were
@@ -29,13 +31,7 @@ GitHub returned HTTP 404 from the assignee eligibility endpoint and did not list
 Person B as assignable in this private repository. An account existing is not proof
 of repository access. No collaborator invitation was sent.
 
-Manual access step: the repository owner adds `Habibamohamed2006` with write access
-under repository Settings → Collaborators and waits for acceptance. Also grant
-access to the private Project under its Manage access settings. Then rerun the
-backlog provisioner and verify actual eligibility/assignments. CODEOWNERS is deferred
-until both teammates have verified write access; it must not name invalid reviewers.
-No license was chosen because the user supplied no licensing details. Instructor
-approval, calendar dates and rubric constraints remain recorded in [T01](requirements.md).
+The initial account and assignment records are historical setup evidence.
 
 Project single-select fields: Status (Backlog, Ready, In Progress, In Review,
 Blocked, Done), Priority (P0/P1/P2), Area (nine requested areas), Planned Week
