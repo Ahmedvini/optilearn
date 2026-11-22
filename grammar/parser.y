@@ -38,6 +38,9 @@ static Parser::symbol_type yylex(Lexer &lexer) {
   case TokenKind::If: return Parser::make_IF(token.range);
   case TokenKind::Else: return Parser::make_ELSE(token.range);
   case TokenKind::While: return Parser::make_WHILE(token.range);
+  case TokenKind::For: return Parser::make_FOR(token.range);
+  case TokenKind::Break: return Parser::make_BREAK(token.range);
+  case TokenKind::Continue: return Parser::make_CONTINUE(token.range);
   case TokenKind::Return: return Parser::make_RETURN(token.range);
   case TokenKind::LParen: return Parser::make_LPAREN(token.range);
   case TokenKind::RParen: return Parser::make_RPAREN(token.range);
@@ -66,6 +69,7 @@ static Parser::symbol_type yylex(Lexer &lexer) {
 
 %token END 0 "end of file"
 %token INT "int" IF "if" ELSE "else" WHILE "while" RETURN "return"
+%token FOR "for" BREAK "break" CONTINUE "continue"
 %token <std::string> NAME "identifier"
 %token <std::uint32_t> INTEGER "integer"
 %token LPAREN "(" RPAREN ")" LBRACE "{" RBRACE "}" SEMICOLON ";" COMMA "," ASSIGN "="
@@ -80,8 +84,8 @@ static Parser::symbol_type yylex(Lexer &lexer) {
 %type <optilearn::Function> function
 %type <std::vector<optilearn::Binding>> parameters parameter_list
 %type <std::vector<optilearn::StmtPtr>> statements
-%type <optilearn::StmtPtr> block statement
-%type <optilearn::ExprPtr> expr equality ordering addition product unary primary
+%type <optilearn::StmtPtr> block statement declaration assignment for_init for_step
+%type <optilearn::ExprPtr> expr equality ordering addition product unary primary for_test
 %type <std::vector<optilearn::ExprPtr>> arguments argument_list
 
 %%
@@ -114,12 +118,8 @@ statements:
 
 statement:
   block { $$ = std::move($1); }
-| INT NAME ASSIGN expr SEMICOLON {
-    $$ = optilearn::statement(@$, Declaration{{@2, std::move($2)}, std::move($4)});
-  }
-| NAME ASSIGN expr SEMICOLON {
-    $$ = optilearn::statement(@$, Assignment{{std::move($1)}, std::move($3)});
-  }
+| declaration SEMICOLON { $$ = std::move($1); $$->range = @$; }
+| assignment SEMICOLON { $$ = std::move($1); $$->range = @$; }
 | IF LPAREN expr RPAREN statement %prec IF_WITHOUT_ELSE {
     $$ = optilearn::statement(@$, If{std::move($3), std::move($5), nullptr});
   }
@@ -129,8 +129,23 @@ statement:
 | WHILE LPAREN expr RPAREN statement {
     $$ = optilearn::statement(@$, While{std::move($3), std::move($5)});
   }
+| FOR LPAREN for_init SEMICOLON for_test SEMICOLON for_step RPAREN statement {
+    $$ = optilearn::statement(@$, For{std::move($3), std::move($5), std::move($7), std::move($9)});
+  }
+| BREAK SEMICOLON { $$ = optilearn::statement(@$, Break{}); }
+| CONTINUE SEMICOLON { $$ = optilearn::statement(@$, Continue{}); }
 | RETURN expr SEMICOLON { $$ = optilearn::statement(@$, Return{std::move($2)}); }
 ;
+
+declaration: INT NAME ASSIGN expr {
+  $$ = optilearn::statement(@$, Declaration{{@2, std::move($2)}, std::move($4)});
+};
+assignment: NAME ASSIGN expr {
+  $$ = optilearn::statement(@$, Assignment{{std::move($1)}, std::move($3)});
+};
+for_init: %empty {} | declaration { $$ = std::move($1); } | assignment { $$ = std::move($1); };
+for_test: %empty {} | expr { $$ = std::move($1); };
+for_step: %empty {} | assignment { $$ = std::move($1); };
 
 expr: equality { $$ = std::move($1); };
 equality:

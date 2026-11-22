@@ -6,8 +6,8 @@ including themselves. Duplicate definitions, prototypes and overloads are
 outside the language.
 
 Source is ASCII. Identifiers match `[A-Za-z_][A-Za-z0-9_]*`. Integer literals
-contain decimal digits. Keywords are `int`, `if`, `else`, `while` and
-`return`. Spaces, tabs, other ASCII whitespace, `//` line comments and
+contain decimal digits. Keywords are `int`, `if`, `else`, `while`, `for`,
+`break`, `continue` and `return`. Spaces, tabs, other ASCII whitespace, `//` line comments and
 non-nested `/* */` comments are ignored. Invalid bytes and unterminated comments
 produce diagnostics. Locations count bytes, with each LF starting a new line.
 
@@ -16,11 +16,14 @@ program      = function+ ;
 function     = "int" identifier "(" [parameters] ")" block ;
 parameters   = "int" identifier { "," "int" identifier } ;
 block        = "{" { statement } "}" ;
-statement    = block | declaration | assignment | if | while | return ;
-declaration  = "int" identifier "=" expression ";" ;
-assignment   = identifier "=" expression ";" ;
+statement    = block | declaration ";" | assignment ";" | if | while | for
+             | "break" ";" | "continue" ";" | return ;
+declaration  = "int" identifier "=" expression ;
+assignment   = identifier "=" expression ;
 if           = "if" "(" expression ")" statement [ "else" statement ] ;
 while        = "while" "(" expression ")" statement ;
+for          = "for" "(" [declaration | assignment] ";" [expression]
+               ";" [assignment] ")" statement ;
 return       = "return" expression ";" ;
 expression   = equality ;
 equality     = ordering { ("==" | "!=") ordering } ;
@@ -53,9 +56,16 @@ names or wrong argument counts are diagnosed. Variables and functions use
 separate name spaces. All paths must return a value. A loop is conservatively
 treated as potentially executing zero times.
 
+A `for` initializer runs once. An omitted test is true. The increment runs
+after each completed iteration, including a `continue`. An initializer
+declaration is visible in the test, increment and body. Its scope ends with
+the loop. `break` exits the innermost loop. `continue` jumps to the increment
+of a `for` loop or to the test of a `while` loop. Either statement outside a
+loop is an error.
+
 Globals, arrays, pointers, floating point, I/O, strings, structs, casts, logical
-operators, `for`, `break`, `continue`, uninitialized declarations, external
-declarations and expression statements are deferred.
+operators, uninitialized declarations, external declarations and expression
+statements are deferred.
 
 The compiler reports errors as `file:line:column: error: message` and exits
 nonzero. Executables have no stdout and communicate the low eight bits of the

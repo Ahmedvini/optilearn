@@ -70,6 +70,16 @@ class DriverContract(unittest.TestCase):
             ("int main() { return (2147483647 + 1) == -2147483648; }", 1),
             ("int divide(int n, int d) { return n / d; } "
              "int main() { return divide(-7, 3); }", -2),
+            ("int main() { int sum = 0; int i = 99; "
+             "for (int i = 0; i < 5; i = i + 1) { "
+             "  if (i == 1) continue; "
+             "  int j = 0; while (j < 6) { "
+             "    j = j + 1; if (j == 2) continue; if (j == 4) break; sum = sum + i + j; "
+             "  } if (i == 3) break; "
+             "} return sum + i; }", 121),
+            ("int main() { int i = 0; for (; ; i = i + 1) { if (i == 4) break; } "
+             "for (i = 0; i < 6; ) { i = i + 2; continue; } return i; }", 6),
+            ("int main() { while (1) { for (;;) { break; } return 41; } return 0; }", 41),
         ]
         for pipeline in ("O1", "O2", "O3"):
             for source, semantic_result in examples:
@@ -104,6 +114,10 @@ class DriverContract(unittest.TestCase):
             ("int main() {\n return missing; }", "undeclared variable"),
             ("int main() {\n return 1 / (4 - 4); }", "division or remainder by zero"),
             ("int main() { int x = 1; }", "does not return on every path"),
+            ("int main() { break; return 0; }", "break must be inside a loop"),
+            ("int main() { if (1) continue; return 0; }", "continue must be inside a loop"),
+            ("int main() { for (int i = 0; i < 1; i = i+1) {} return i; }", "undeclared variable"),
+            ("int main() { for (; 1; int x = 1) break; return 0; }", "syntax error"),
         ]:
             with self.subTest(source=source):
                 self.source.write_text(source)
