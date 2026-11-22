@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provision or verify the authoritative backlog; no guessed account assignments.
+"""Provision or verify the authoritative backlog while preserving issue claims.
 
 Default is a local plan. --apply creates/reuses labels, milestones and task issues,
 then links real issue numbers. --verify is read-only. Run from any working directory.
@@ -84,39 +84,18 @@ def labels_for(task):
     return [f'type: {task["type"]}', f'priority: {task["priority"]}', f'area: {task["area"]}']
 
 
-def team_mapping():
-    path = ROOT / "docs/team.json"
-    return json.loads(path.read_text()) if path.exists() else {}
-
-
-def assigned_users(task):
-    owner = team_mapping().get(task["owner_role"], {})
-    return [owner["login"]] if owner.get("assignable") else []
-
-
-def assignment_note(task):
-    owner = team_mapping().get(task["owner_role"], {})
-    if not owner:
-        return "Unresolved role-to-username mapping; leave unassigned."
-    if owner.get("assignable"):
-        return f'@{owner["login"]}: verified account and repository assignment eligibility.'
-    return f'@{owner["login"]}: verified account; repository assignment eligibility unavailable (HTTP 404); left unassigned pending access.'
-
-
 def issue_body(task, tasks, issues=None):
     def reference(ident):
         return f'#{issues[ident]["number"]} ({ident})' if issues else ident
     blocked = ", ".join(reference(d) for d in task["dependencies"]) or "None"
     blocks = ", ".join(reference(t["id"]) for t in tasks if task["id"] in t["dependencies"]) or "None"
-    collaborator = "Person B" if task["owner_role"] == "Person A" else "Person A"
     criteria = "\n".join(f"- [ ] {c}" for c in task["acceptance_criteria"])
     return f'''## Objective
 {task["title"]}. Deliver this bounded task according to the authoritative project specification.
 
 ## Owner
-- Accountable role: {task["owner_role"]}
-- Collaborator(s): {collaborator if task["shared"] else "Other teammate reviews interfaces and PR"}
-- GitHub assignment: {assignment_note(task)}
+- The project owner maintains OptiLearn individually and records verification evidence.
+- GitHub assignment: self-assignment only; preserve existing issue claims.
 
 ## Planned window
 Week {task["week"]} / Milestone {task["milestone"]} ({MILESTONES[task["milestone"]][1]})
@@ -134,7 +113,7 @@ Week {task["week"]} / Milestone {task["milestone"]} ({MILESTONES[task["milestone
 Use `docs/project-spec.md` Sections 13–15 and `docs/roadmap.md`; Section 14 supersedes the older backlog. Week is a delivery target derived from Section 13; early preparatory work does not close dependent tasks. Keep fixed-pipeline correctness independent of ML. {"Optional P2 extension; must not delay required core work." if task["priority"] == "P2" else "Do not broaden this task into later implementation stages."}
 
 ## Definition of done
-Demonstrate each acceptance criterion with relevant behavioral tests or documentary evidence, pass the documented build/checks where applicable, surface errors clearly, update documentation, and obtain the other teammate's review before merging. Unresolved external approvals or hosted checks remain explicit; do not mark complete without evidence.
+Verify each acceptance criterion with relevant tests or documentation. Record the evidence, confirm the documented build and checks pass, and review the changes before merging or closing the issue.
 '''
 
 
@@ -181,19 +160,6 @@ def main():
         print("Validated local plan: 40 tasks, 4 milestones, no mutations.")
         return
     repo = args.repo
-    team = team_mapping()
-    if team:
-        eligible = {user["login"].lower() for user in pages(f"repos/{repo}/assignees")}
-        for role, account in team.items():
-            user = api(f'users/{account["login"]}')
-            if user["login"].lower() != account["login"].lower():
-                raise ValueError(f"Account verification failed: {role}")
-            actual = user["login"].lower() in eligible
-            if not args.apply and account.get("assignable") != actual:
-                raise ValueError(f"Eligibility changed for {role}; inspect and refresh the mapping")
-            account.update(login=user["login"], account_verified=True, assignable=actual)
-        if args.apply:
-            (ROOT / "docs/team.json").write_text(json.dumps(team, indent=2) + "\n")
     milestones = {m["title"]: m for m in pages(f"repos/{repo}/milestones?state=all")}
     if args.apply:
         # Reuse exact labels; never modify or remove unrelated labels.
@@ -230,9 +196,8 @@ def main():
         for task in tasks:
             issue = issues[task["id"]]
             body = safe_body_update(issue["body"], issue_body(task, tasks, issues), task["id"] in newly_created)
-            assignees = assigned_users(task)
-            if issue["body"] != body or sorted(a["login"] for a in issue["assignees"]) != sorted(assignees):
-                api(f'repos/{repo}/issues/{issue["number"]}', "PATCH", {"body": body, "assignees": assignees})
+            if issue["body"] != body:
+                api(f'repos/{repo}/issues/{issue["number"]}', "PATCH", {"body": body})
     issues = task_issues(repo)
     if set(issues) != {t["id"] for t in tasks}:
         raise ValueError("Missing/unexpected task IDs in remote backlog")
@@ -245,10 +210,8 @@ def main():
             raise ValueError(f'Invalid milestone/date: {task["id"]}')
         if not set(labels_for(task)) <= {label["name"] for label in issue["labels"]}:
             raise ValueError(f'Labels differ: {task["id"]}')
-        if sorted(a["login"] for a in issue["assignees"]) != sorted(assigned_users(task)):
-            raise ValueError(f'Unverified or incorrect assignment: {task["id"]}')
     count = sum(bool(issue["assignees"]) for issue in issues.values())
-    print(f"Verified exactly 40 task issues: titles, criteria, roles, weeks, priorities, areas, milestones, dependencies; {count} assigned.")
+    print(f"Verified exactly 40 task issues: titles, criteria, ownership policy, weeks, priorities, areas, milestones, dependencies; {count} assigned.")
     if args.apply:
         (ROOT / "docs/github-issues.json").write_text(json.dumps({
             ident: {"number": issue["number"], "url": issue["html_url"], "node_id": issue["node_id"]}

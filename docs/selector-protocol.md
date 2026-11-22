@@ -49,3 +49,9 @@ The compiler bounds selector execution to two seconds and response size to
 16 KiB, passing paths as separate arguments. Missing or incompatible models,
 failed subprocesses, timeouts and malformed responses log a fallback reason and
 use O2. Invalid pipeline configuration is a compilation error.
+
+For a synthetic request with `features.phis` omitted, the Python selector
+rejects the request. A synthetic reply that changes `selected_pipeline` to `O0`
+or sets `predicted_runtime_ns` to `0` is rejected by the driver. With
+`--report`, the latter cases produce `"pipeline":"O2"` and
+`"fallback_reason":"incompatible selector response"`.

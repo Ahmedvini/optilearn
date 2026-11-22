@@ -45,4 +45,5 @@ candidate data, materialize the split, train, then run the held-out evaluator
 using the frozen model. Keep the raw records, split and model to audit the
 checked-in artifact hashes. Full commands, units and dataset layout appear in
 the [experiment protocol](experiment-protocol.md). The [demo](demo.md) gives a
-short end-to-end presentation. Team review is pending.
+short end-to-end presentation. The [v0.1.0 release handoff](https://github.com/Ahmedvini/optilearn/releases/tag/v0.1.0)
+records the clean-clone verification and reproduction artifacts.
