@@ -1,0 +1,13 @@
+int workload(int n) {
+  int total = 0;
+  for (int point = 0; point < 64; point = point + 1) {
+    for (int i = 0; i < n; i = i + 1) {
+      int start = (13 * i + 5) % 64;
+      if (point < start) continue;
+      if (point < start + (7 * i + 3) % 19) total = total + 1;
+    }
+  }
+  return total;
+}
+
+int main() { return workload(1000); }

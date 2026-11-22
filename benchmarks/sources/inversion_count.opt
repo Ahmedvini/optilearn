@@ -1,0 +1,12 @@
+int workload(int n) {
+  int count = 0;
+  for (int i = 0; i < n; i = i + 1) {
+    int left = (7 * i + 3) % 113;
+    for (int j = i + 1; j < n; j = j + 1) {
+      if (left > (7 * j + 3) % 113) count = count + 1;
+    }
+  }
+  return count;
+}
+
+int main() { return workload(1000); }

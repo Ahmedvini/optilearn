@@ -80,7 +80,8 @@ def manifest(path, verify_references=True):
     require(isinstance(value["programs"], list) and value["programs"], "manifest has no programs")
     entries = []
     ids = set()
-    hashes = set()
+    source_families = {}
+    workloads = set()
     for entry in value["programs"]:
         require_keys(entry, ("id", "family", "input", "expected", "source"), "program")
         for name in ("id", "family"):
@@ -100,11 +101,16 @@ def manifest(path, verify_references=True):
         require(path.resolve().parent == ROOT / "benchmarks/sources",
                 f"source escapes benchmark directory: {source}")
         source_hash = digest_file(path)
-        require(source_hash not in hashes, f"duplicate source: {source}")
-        hashes.add(source_hash)
+        family = entry["family"]
+        require(source_families.setdefault(source_hash, family) == family,
+                f"identical source shared across families: {source}")
+        workload = (source_hash, entry["input"])
+        require(workload not in workloads, f"duplicate source/input workload: {identifier}")
+        workloads.add(workload)
         if verify_references:
-            require(identifier in REFERENCES, f"missing independent reference for {identifier}")
-            require(REFERENCES[identifier](entry["input"]) == entry["expected"],
+            reference = REFERENCES.get(identifier) or REFERENCES.get(path.stem)
+            require(reference is not None, f"missing independent reference for {identifier}")
+            require(reference(entry["input"]) == entry["expected"],
                     f"independent reference disagrees for {identifier}")
         entries.append(dict(entry, source_hash=source_hash))
     return entries

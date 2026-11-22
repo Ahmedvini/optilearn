@@ -7,7 +7,9 @@ import pytest
 
 from benchmarks.measure import manifest, run_command, sample, split_families, summarize, MANIFEST
 from ml.ablation import feature_sensitivity
-from ml.contracts import CANDIDATES, FEATURES, canonical, digest_bytes, parse_json, validate_features
+from ml.contracts import (
+    CANDIDATES, FEATURES, canonical, digest_bytes, parse_json, read_json, validate_features, write_json,
+)
 from ml.model import DIMENSIONS, validate_model
 from ml.train import validate_index
 
@@ -89,3 +91,28 @@ def test_median_replacement_reports_a_changed_choice():
     assert first["selected"] == {"validate": "O1"}
     assert first["changed_choices"] == 1
     assert all(row["changed_choices"] == 0 for row in remaining)
+
+
+
+def test_multiple_input_sizes_stay_with_their_source_family(tmp_path):
+    expanded = MANIFEST.with_name("manifest.expanded.json")
+    programs = manifest(expanded, verify_references=False)
+    assert len(programs) == 40
+    assert len({program["source_hash"] for program in programs}) == 20
+    new_families = {program["family"] for program in programs} - {
+        program["family"] for program in manifest(MANIFEST, verify_references=False)
+    }
+    split = split_families(programs, 2027)
+    assert split["holdout"] == ["circle_points", "integer_root", "prime_count", "triangle_count"]
+    assert set(split["holdout"]) <= new_families
+
+    original = read_json(expanded)
+    first, second = original["programs"][:2]
+    path = tmp_path / "manifest.json"
+    for replacement, message in (
+        ({"family": "different"}, "identical source shared across families"),
+        ({"input": first["input"]}, "duplicate source/input workload"),
+    ):
+        write_json(path, {"schema_version": 1, "programs": [first, second | replacement]})
+        with pytest.raises(ValueError, match=message):
+            manifest(path, verify_references=False)

@@ -24,6 +24,7 @@ def metrics(row):
         "compiler_ns": row["compiler"]["wall_ns"], "optimizer_ns": report["optimization_ns"],
         "linker_ns": row["linker"]["wall_ns"], "selector_ns": report["selector_ns"],
         "inference_ns": report["inference_ns"],
+        "selector_backend": report.get("selector_backend"),
         "compile_and_link_ns": row["compiler"]["wall_ns"] + row["linker"]["wall_ns"],
         "runtime_process_median_ns": statistics.median(
             sample["command"]["wall_ns"] for sample in row["samples"] if not sample["warmup"]
@@ -34,10 +35,12 @@ def metrics(row):
 
 def compare(rows):
     grouped = {}
+    families = {}
     for row in rows:
         identifier = row["program"]["id"]
         require(row["summary"] is not None, f"incorrect or failed {identifier}/{row['mode']}")
         grouped.setdefault(identifier, {})[row["mode"]] = metrics(row)
+        families[identifier] = row["program"]["family"]
     comparisons = {}
     for identifier, modes in sorted(grouped.items()):
         require(set(modes) == {*CANDIDATES, "ML"}, "missing policy measurement")
@@ -55,7 +58,7 @@ def compare(rows):
                 "regret": runtimes[choice] / runtimes[oracle] - 1,
             })
         comparisons[identifier] = {
-            "modes": modes, "oracle_candidate": oracle, "ml_candidate_regret": (
+            "family": families[identifier], "modes": modes, "oracle_candidate": oracle, "ml_candidate_regret": (
                 runtimes[chosen] / runtimes[oracle] - 1
             ),
             "ml_speedup_over_O2": runtimes["O2"] / runtimes["ML"],
@@ -102,11 +105,17 @@ def write_report(path, result):
             f"{milliseconds(modes['ML']['runtime_iqr_ns'])} | {data['ml_speedup_over_O2']:.3f}× | "
             f"{data['ml_speedup_over_O3']:.3f}× | {data['ml_candidate_regret']:.2%} |"
         )
-    o2 = statistics.geometric_mean(row["ml_speedup_over_O2"] for row in comparisons.values())
-    o3 = statistics.geometric_mean(row["ml_speedup_over_O3"] for row in comparisons.values())
+    def family_weighted_speedup(key):
+        ratios = {}
+        for comparison in comparisons.values():
+            ratios.setdefault(comparison["family"], []).append(comparison[key])
+        return statistics.geometric_mean(statistics.geometric_mean(values) for values in ratios.values())
+
+    o2 = family_weighted_speedup("ml_speedup_over_O2")
+    o3 = family_weighted_speedup("ml_speedup_over_O3")
     lines += [
         "",
-        f"Geometric mean runtime speedup was **{o2:.3f}× against O2** and "
+        f"Family-weighted geometric mean runtime speedup was **{o2:.3f}× against O2** and "
         f"**{o3:.3f}× against O3**. Ratios below 1 indicate a slowdown. The true "
         "candidate effect may be smaller than run-to-run variation.",
         "",
@@ -138,8 +147,8 @@ def write_report(path, result):
         "",
         "Regret uses the contemporaneous fixed-pipeline candidate medians. The separate ML "
         "execution timings reflect additional run-to-run noise even when its pipeline matches "
-        "a baseline. Two held-out families are too few for a meaningful family-level confidence "
-        "interval. Random seeds are policy draws on those same families. The report supports "
+        "a baseline. Repeated inputs within a family share the same program, so workloads and "
+        "random seeds do not increase the independent family count. These descriptive results support "
         "reproducing the selection and measuring its costs on this corpus and host.",
         "",
         f"Raw collection SHA-256 `{selection['raw_sha256']}`. "
@@ -190,7 +199,9 @@ def evaluate(args):
     require(not failures, "holdout evaluation contains failures or selector fallback; see raw output")
     if args.report:
         write_report(args.report, dict(result, artifact=args.output))
-    print(f"Measured {len(workloads)} held-out families, {len(rows)} policy rows at {args.output}")
+    families = len(index["split"]["holdout"])
+    print(f"Measured {len(workloads)} workloads across {families} held-out families, "
+          f"{len(rows)} policy rows at {args.output}")
 
 
 def main():
