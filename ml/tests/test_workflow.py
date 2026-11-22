@@ -1,0 +1,64 @@
+"""Check measurement and model gates without relying on hardware timings."""
+
+import copy
+import sys
+
+import pytest
+
+from benchmarks.measure import manifest, run_command, sample, split_families, summarize, MANIFEST
+from ml.contracts import FEATURES, canonical, digest_bytes, parse_json, validate_features
+from ml.model import validate_model
+from ml.train import validate_index
+
+
+def test_feature_and_json_validation():
+    counts = dict.fromkeys(FEATURES, 0)
+    assert validate_features(counts) == counts
+    for value in ({}, counts | {"phis": -1}, counts | {"phis": False}, counts | {"extra": 0}):
+        with pytest.raises(ValueError):
+            validate_features(value)
+    for malformed in ('{"x":1,"x":2}', '{"prediction":NaN}'):
+        with pytest.raises(ValueError):
+            parse_json(malformed)
+
+
+def test_manifest_and_family_split():
+    programs = manifest(MANIFEST, verify_references=False)
+    split = split_families(programs, 2026)
+    assert split == split_families(list(reversed(programs)), 2026)
+    assert sum(map(len, split.values())) == len(set().union(*map(set, split.values())))
+    index = {
+        "schema_version": 1, "feature_schema_version": 1, "seed": 2026, "split": split,
+        "partitions": {key: {"programs": value} for key, value in split.items()},
+    }
+    validate_index(index)
+    leaked = copy.deepcopy(index)
+    leaked["split"]["holdout"] = leaked["split"]["train"]
+    with pytest.raises(ValueError, match="overlapping"):
+        validate_index(leaked)
+
+
+def test_command_failure_timeout_and_correctness_gate():
+    missing = run_command(["/nonexistent/optilearn"], 1)
+    assert missing["failure"] == "launch failed"
+    stopped = run_command([sys.executable, "-c", "import time; time.sleep(30)"], 0.01)
+    assert stopped["failure"] == "timeout"
+    result = sample("/nonexistent/optilearn", {"input": 1, "expected": 1}, 0, False)
+    assert not result["correct"]
+    raw = {"failure": None, "samples": [
+        {"runtime_ns": 1000, "warmup": True, "correct": True},
+        {"runtime_ns": 10, "warmup": False, "correct": True},
+        {"runtime_ns": 30, "warmup": False, "correct": True},
+    ]}
+    assert summarize(raw)["runtime_median_ns"] == 20
+    assert summarize(raw)["runtime_iqr_ns"] == 10
+    raw["samples"][0]["correct"] = False
+    assert summarize(raw) is None
+
+
+def test_malformed_model_rejected_even_with_consistent_digest():
+    model = {"schema_version": 1, "feature_schema_version": 1, "candidates": ["O1", "O2", "O3"],
+             "features": list(FEATURES), "parameters": {}, "training": {}}
+    model["model_version"] = digest_bytes(canonical(model))
+    with pytest.raises(ValueError, match="parameter"):
+        validate_model(model)

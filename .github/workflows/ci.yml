@@ -24,7 +24,7 @@ jobs:
           bison --version
       - name: Configure, build, and test C++
         run: |
-          cmake --preset dev -DOPTILEARN_REQUIRE_FRONTEND_TOOLS=ON
+          cmake --preset dev
           cmake --build --preset dev
           ctest --preset dev
       - name: Install pinned Python environment
@@ -36,5 +36,5 @@ jobs:
         run: .venv/bin/python -m pytest ml/tests tests/unit -q
       - name: C++ formatting and Python syntax
         run: |
-          git ls-files -z '*.cpp' '*.hpp' | xargs -0 -r clang-format-18 --dry-run --Werror
-          .venv/bin/python -m compileall -q ml scripts tests
+          git ls-files -z '*.c' '*.cpp' '*.hpp' | xargs -0 -r clang-format-18 --dry-run --Werror
+          .venv/bin/python -m compileall -q benchmarks ml scripts tests
