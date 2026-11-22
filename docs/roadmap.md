@@ -40,8 +40,8 @@ evaluation → report/demo/release. The model never blocks the fixed compiler pa
 Every week: integrate small PRs, review each other's interfaces, run relevant
 behavioral tests and CI, and record completed/blocked issues plus working evidence.
 Review the board at least twice weekly; do not close milestones until gates pass.
-Unconfirmed instructor requirements and usernames remain explicit blockers; draft
-setup work is authorized but does not resolve them.
+The owner chose to develop OptiLearn independently of the course assignment.
+See the [project scope](requirements.md) and use the live issues for review status.
 
 | Task | Accountable role | Priority | Area | Planned week | Milestone | Blocked by |
 |---|---|---|---|---:|---|---|

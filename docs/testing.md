@@ -1,39 +1,27 @@
 # Testing
 
-Run `./scripts/build.sh`, create the Python environment from the setup document,
-then `./scripts/run_tests.sh`. CTest must find tests; an empty suite is an error.
+Run `./scripts/build.sh` and `./scripts/run_tests.sh` after installing the
+[pinned toolchains](development-setup.md). CTest fails if no tests are discovered.
 
-Current behavioral coverage:
+- `lexer_contract` checks keywords, comments, byte and line locations, literal
+  limits and lexical errors.
+- `frontend_contract` checks precedence, nearest `else`, AST shape and ownership,
+  declaration order, shadowing and locations for invalid programs.
+- `llvm_api_smoke` exercises compiler verification and optimization with all three
+  candidate pipelines and an intentionally unterminated block.
+- `driver_contract` compiles and executes programs across O1, O2 and O3. It covers
+  recursion, control flow, integer wraparound and division traps, along with
+  CLI errors, invalid inputs, absent tools and atomic output. It also checks
+  feature counts, the runtime allowlist, model selection and O2 fallback after
+  malformed, oversized, incompatible or timed-out responses.
+- Pytest checks dataset contracts, group split checks, input failures, timing
+  aggregation and GitHub roadmap tooling.
 
-- CTest `driver_contract`: four Python unittest cases exercise C++ help/version,
-  invalid arguments (status 2), missing files, and explicit not-implemented compile
-  failure (status 1) without output artifacts, including paths containing spaces.
-- CTest `llvm_api_smoke`: constructs IR through LLVM C++ APIs, verifies it, runs
-  each O1/O2/O3 pipeline, checks return 42 and elimination of memory instructions,
-  rejects an unknown pass, and checks missing-terminator verifier diagnostics.
-  This is a hand-built IR fixture, not a source-to-IR compiler test or benchmark.
-- Pytest `tests/unit/test_backlog.py`: checks the Section 14 transfer, real dependency-number rendering, and rejection of duplicate IDs, altered priorities/owners/dependencies/weeks, missing criteria, and safe refusal to overwrite later human issue edits while preserving checkbox progress.
-- Pytest `ml/tests`: checks the draft allowlist, IDs, exact LLVM version and O2
-  fallback. No training or inference tests exist before those components do.
-
-CI additionally checks C++ formatting and Python syntax. Local formatting:
+Benchmark correctness is checked independently for every warm-up and timed call.
+Performance thresholds are excluded from regression assertions. See the
+[experiment protocol](experiment-protocol.md) for measurement commands.
 
 ```bash
-git ls-files -z '*.cpp' '*.hpp' | xargs -0 -r clang-format-18 --dry-run --Werror
-.venv/bin/python -m compileall -q ml scripts tests
+git ls-files -z '*.c' '*.cpp' '*.hpp' | xargs -0 -r clang-format-18 --dry-run --Werror
+.venv/bin/python -m compileall -q benchmarks ml scripts tests
 ```
-
-Upcoming tests are attached to their task rather than empty test directories:
-T09 tokens/comments/locations/errors; T10 precedence/malformed syntax; T11 AST
-ownership/shape; T12/T13 scopes/types/returns/negative diagnostics; T14–T16 IR
-structure and verifier; T18 executable outputs/statuses and no artifacts on failure;
-T19 invalid allowlist/tool failure; T20–T22 deterministic features/protocol; T24/T25
-harness correctness, timeout, measurement units, and malformed results; T27–T29
-schema compatibility, invalid candidates, model timeout/missing model and safe
-fallback; T30 regressions across every configured pipeline. Add a regression for
-every meaningful discovered defect. Compilation success alone does not prove
-correctness; compare expected observable behavior and diagnostics.
-
-Strict configure should reject installed bison++ (unless an explicit GNU Bison is
-selected). Test both detection failure and the local extracted generator. An LLVM
-version mismatch must fail clearly. Keep test fixtures separate from research data.

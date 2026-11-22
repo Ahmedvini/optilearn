@@ -1,11 +1,11 @@
-# Benchmark status
+# Benchmark corpus
 
-`sum.opt` is a language design fixture for T18/T23, not a measured benchmark.
-Its language-level return value is 5050. On POSIX, an executable returning this
-from `main` exposes only the low eight bits (186) as process status. It prints
-nothing. Do not mistake process status for the full integer result.
+The [manifest](manifest.json) describes ten algorithm families with runtime
+inputs and full 32-bit expected results. The independent Python [references](reference.py)
+check those outcomes. The ELF wrapper reads the input from the command line
+and measures the OptiLang workload inside the process. `sources/sum.opt` is a
+separate compiler smoke test.
 
-T23 will define manifests with separate expected stdout, process status, and
-semantic results using an execution wrapper where necessary. T24/T25 implement
-the harness; none exists yet. No benchmark results have been collected.
-See [the measurement plan](../docs/benchmarking.md).
+Follow the [experiment protocol](../docs/experiment-protocol.md) to collect
+data, train and evaluate. The harness publishes raw commands, timings and
+failures as JSON and excludes incorrect workloads from training and comparisons.

@@ -1,5 +1,8 @@
 # GitHub setup and verification
 
+The entries below record the initial provisioning audit. The project later
+adopted an [independent OptiLearn scope](requirements.md).
+
 Repository: [Ahmedvini/optilearn](https://github.com/Ahmedvini/optilearn), private,
 default branch `main`. Project:
 [OptiLearn Development Roadmap](https://github.com/users/Ahmedvini/projects/5).
@@ -120,9 +123,3 @@ Final local/review evidence:
 - Backlog remote verification passes. Project remote verification exits 1 for
   the recorded 40 issue links versus zero listed items. This remains a real
   unresolved setup blocker; no milestone or task was falsely closed.
-
-Next task: T01, accountable Person A. The requirements draft records the user's
-confirmed engineering scope and unanswered instructor constraints. Obtain and
-record course approval before accepting T01 and formally unblocking T02/T05/T08.
-The first implementation increment remains the tested scaffold; lexer work T09
-waits for its language/interface prerequisites.

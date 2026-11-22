@@ -1,0 +1,11 @@
+int workload(int n) {
+  int sum = 0;
+  int i = 1;
+  while (i <= n) {
+    sum = (sum + i) % 65521;
+    i = i + 1;
+  }
+  return sum;
+}
+
+int main() { return workload(1000); }

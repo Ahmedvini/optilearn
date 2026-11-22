@@ -1,47 +1,222 @@
-"""Check the actual scaffold CLI contract, including failures and side effects."""
+"""Check the CLI, diagnostics, and executable behavior across LLVM pipelines."""
+
+import hashlib
+import json
+import os
 import pathlib
+import signal
 import subprocess
 import sys
 import tempfile
 import unittest
 
 DRIVER = str(pathlib.Path(sys.argv.pop(1)).resolve())
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from ml.contracts import CANDIDATES, FEATURES, canonical, digest_bytes
+from ml.model import DIMENSIONS
 
 
 class DriverContract(unittest.TestCase):
-    def run_driver(self, *args, cwd=None):
-        return subprocess.run([DRIVER, *args], capture_output=True, text=True, cwd=cwd, check=False)
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.directory = pathlib.Path(directory.name)
+        self.source = self.directory / "source with spaces.opt"
+        self.output = self.directory / "output with spaces"
+
+    def run_driver(self, *args, env=None):
+        return subprocess.run(
+            [DRIVER, *args], capture_output=True, text=True, cwd=self.directory,
+            env=env, timeout=20, check=False,
+        )
 
     def test_help_and_version(self):
-        for arg, expected in [("--help", "compilation is not implemented"),
-                              ("--version", "OptiLearn 0.1.0 (scaffold)")]:
+        for arg, expected in [("--help", "--emit-exe"), ("--version", "OptiLearn 0.1.0")]:
             with self.subTest(arg=arg):
                 result = self.run_driver(arg)
-                self.assertEqual(result.returncode, 0)
+                self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(expected, result.stdout)
-                self.assertEqual(result.stderr, "")
 
     def test_bad_arguments(self):
-        for args in [(), ("--unknown",), ("compile",)]:
+        for args in [(), ("--unknown",), ("compile",), ("compile", "a.opt", "--emit-ir")]:
             with self.subTest(args=args):
                 result = self.run_driver(*args)
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("invalid arguments", result.stderr)
 
     def test_missing_source(self):
-        with tempfile.TemporaryDirectory() as directory:
-            result = self.run_driver("compile", "missing.opt", cwd=directory)
-            self.assertEqual(result.returncode, 1)
-            self.assertIn("regular file", result.stderr)
+        result = self.run_driver("compile", "missing.opt")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("regular file", result.stderr)
 
-    def test_existing_source_is_not_claimed_compiled(self):
-        with tempfile.TemporaryDirectory() as directory:
-            source = pathlib.Path(directory) / "space in name.opt"
-            source.write_text("int main() { return 0; }\n")
-            result = self.run_driver("compile", str(source), cwd=directory)
-            self.assertEqual(result.returncode, 1)
-            self.assertIn("not implemented", result.stderr)
-            self.assertEqual(list(pathlib.Path(directory).iterdir()), [source])
+    def test_emit_deterministic_ir(self):
+        self.source.write_text("int main() { return 42; }\n")
+        first = self.run_driver("compile", self.source)
+        second = self.run_driver("compile", self.source, "--emit-ir", self.output)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("ret i32 42", first.stdout)
+        self.assertEqual(first.stdout, self.output.read_text())
+
+    def test_compile_and_run(self):
+        examples = [
+            ((ROOT / "benchmarks/sources/sum.opt").read_text(), 5050),
+            ("int main() { return choose(12); } "
+             "int choose(int n) { if (n >= 10) { return 42; } else return 1; }", 42),
+            ("int power(int n) { if (n == 0) return 1; return 2 * power(n - 1); } "
+             "int main() { int r = power(7); { int r = r + 1; } return r + (-7 % 3); }", 127),
+            ("int main() { return (2147483647 + 1) == -2147483648; }", 1),
+            ("int divide(int n, int d) { return n / d; } "
+             "int main() { return divide(-7, 3); }", -2),
+        ]
+        for pipeline in ("O1", "O2", "O3"):
+            for source, semantic_result in examples:
+                with self.subTest(pipeline=pipeline, source=source):
+                    self.source.write_text(source)
+                    result = self.run_driver(
+                        "compile", self.source, "--pipeline", pipeline, "--emit-exe", self.output,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    executed = subprocess.run([self.output], capture_output=True, timeout=5, check=False)
+                    self.assertEqual(executed.returncode, semantic_result & 255)
+                    self.assertEqual(executed.stdout, b"")
+
+    def test_dynamic_division_traps(self):
+        for pipeline in ("O1", "O2", "O3"):
+            for expression in ("f(7,0)", "f(-2147483648,-1)"):
+                with self.subTest(pipeline=pipeline, expression=expression):
+                    self.source.write_text("int f(int n,int d){return n%d;}"
+                                           f"int main(){{return {expression};}}")
+                    result = self.run_driver(
+                        "compile", self.source, "--pipeline", pipeline, "--emit-exe", self.output,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    executed = subprocess.run([self.output], capture_output=True, timeout=5,
+                                              check=False, cwd=self.directory)
+                    self.assertIn(-executed.returncode, (signal.SIGILL, signal.SIGTRAP))
+
+    def test_invalid_sources_do_not_publish_output(self):
+        for source, expected in [
+            ("int main() {\n return @; }", "invalid source byte"),
+            ("int main() {\n return 1 }", "syntax error"),
+            ("int main() {\n return missing; }", "undeclared variable"),
+            ("int main() {\n return 1 / (4 - 4); }", "division or remainder by zero"),
+            ("int main() { int x = 1; }", "does not return on every path"),
+        ]:
+            with self.subTest(source=source):
+                self.source.write_text(source)
+                result = self.run_driver("compile", self.source, "--emit-exe", self.output)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(f"{self.source}:", result.stderr)
+                self.assertIn(expected, result.stderr)
+                self.assertFalse(self.output.exists())
+
+    def test_pipeline_and_backend_failures_preserve_files(self):
+        self.source.write_text("int main() { return 7; }")
+        self.output.write_text("existing output")
+        result = self.run_driver("compile", self.source, "--pipeline", "default<O2>")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unknown pipeline", result.stderr)
+        result = self.run_driver(
+            "compile", self.source, "--emit-exe", self.output, env=dict(os.environ, PATH=""),
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("clang-18 was not found", result.stderr)
+        self.assertEqual(self.output.read_text(), "existing output")
+        result = self.run_driver("compile", self.source, "--emit-ir", self.source)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("refers to the source file", result.stderr)
+        result = self.run_driver("compile", self.source, "--emit-ir", self.directory / "missing" / "out")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot stage output", result.stderr)
+
+    def test_features_and_config_validation(self):
+        self.source.write_text("int main() { int x = 5; return x + 1; }")
+        feature_result = self.run_driver("features", self.source)
+        self.assertEqual(feature_result.returncode, 0, feature_result.stderr)
+        record = json.loads(feature_result.stdout)
+        self.assertEqual(record["program_id"], hashlib.sha256(self.source.read_bytes()).hexdigest())
+        self.assertEqual(record["features"], dict.fromkeys(FEATURES, 0) | {
+            "functions": 1, "basic_blocks": 1, "instructions": 5,
+            "int_add": 1, "loads": 1, "stores": 1,
+        })
+        config = self.directory / "unsafe.json"
+        candidate_config = json.loads((ROOT / "config/pipelines.json").read_text())
+        candidate_config["candidates"][1]["llvm_pipeline"] = "default<O2>,print"
+        config.write_text(json.dumps(candidate_config))
+        result = self.run_driver("compile", self.source, "--config", config, "--ml-guided")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("invalid pipeline config", result.stderr)
+
+    def model_file(self):
+        model = {
+            "schema_version": 1, "feature_schema_version": 1,
+            "candidates": CANDIDATES, "features": list(FEATURES), "training": {},
+            "parameters": {"intercept": 7.0, "coefficients": [0.0] * DIMENSIONS,
+                           "means": [0.0] * DIMENSIONS, "scales": [1.0] * DIMENSIONS},
+        }
+        model["parameters"]["coefficients"][len(FEATURES)] = -1.0
+        model["model_version"] = digest_bytes(canonical(model))
+        path = self.directory / "model with spaces.json"
+        path.write_text(json.dumps(model))
+        return path, model["model_version"]
+
+    def report(self, result):
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prefix = "optilearn-report "
+        return json.loads(next(line[len(prefix):] for line in result.stderr.splitlines()
+                               if line.startswith(prefix)))
+
+    def test_ml_guided_and_baseline_modes(self):
+        self.source.write_text("int main() { return 42; }")
+        model, version = self.model_file()
+        observed = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
+                                   "--emit-exe", self.output, "--report")
+        report = self.report(observed)
+        self.assertEqual(report["pipeline"], "O1")
+        self.assertEqual(report["model_version"], version)
+        self.assertGreaterEqual(report["selector_ns"], report["inference_ns"])
+        self.assertGreater(report["inference_ns"], 0)
+        self.assertIsNone(report["fallback_reason"])
+        self.assertEqual(subprocess.run([self.output], timeout=5, check=False).returncode, 42)
+
+        baseline = self.report(self.run_driver("compile", self.source, "--report",
+                                               env=dict(os.environ, PATH="")))
+        self.assertEqual(baseline["pipeline"], "O2")
+        self.assertEqual(baseline["selector_ns"], 0)
+        self.assertIsNone(baseline["fallback_reason"])
+
+    def test_ml_rejects_incompatible_bounded_responses(self):
+        self.source.write_text("int main() { return 42; }")
+        model, _ = self.model_file()
+        substitute = self.directory / "selector.py"
+        invalid_candidate = {
+            "schema_version": 1, "feature_schema_version": 1, "candidates": CANDIDATES,
+            "selected_pipeline": "O0", "inference_time_ns": 0, "predicted_runtime_ns": 1.0,
+            "model_version": "0" * 64,
+        }
+        for script, expected in [
+            ("print('not JSON')", "invalid selector response"),
+            (f"print({json.dumps(invalid_candidate)!r})", "incompatible selector response"),
+            ("print('x' * 20000)", "selector response exceeds 16 KiB"),
+            ("import time; time.sleep(20)", "selector timed out"),
+        ]:
+            with self.subTest(expected=expected):
+                substitute.write_text(script)
+                result = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
+                                         "--selector", substitute, "--report")
+                observed = self.report(result)
+                self.assertEqual(observed["pipeline"], "O2")
+                self.assertEqual(observed["fallback_reason"], expected)
+                self.assertIn("ret i32 42", result.stdout)
+        model.write_text("[]")
+        bad_model = self.run_driver("compile", self.source, "--ml-guided", "--model", model, "--report")
+        self.assertEqual(self.report(bad_model)["fallback_reason"], "invalid or incompatible model")
+        missing = self.run_driver("compile", self.source, "--ml-guided",
+                                  "--model", self.directory / "absent.json", "--report")
+        self.assertEqual(self.report(missing)["fallback_reason"], "model file is missing")
 
 
 if __name__ == "__main__":
