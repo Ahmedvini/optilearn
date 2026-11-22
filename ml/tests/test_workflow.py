@@ -6,8 +6,9 @@ import sys
 import pytest
 
 from benchmarks.measure import manifest, run_command, sample, split_families, summarize, MANIFEST
-from ml.contracts import FEATURES, canonical, digest_bytes, parse_json, validate_features
-from ml.model import validate_model
+from ml.ablation import feature_sensitivity
+from ml.contracts import CANDIDATES, FEATURES, canonical, digest_bytes, parse_json, validate_features
+from ml.model import DIMENSIONS, validate_model
 from ml.train import validate_index
 
 
@@ -62,3 +63,29 @@ def test_malformed_model_rejected_even_with_consistent_digest():
     model["model_version"] = digest_bytes(canonical(model))
     with pytest.raises(ValueError, match="parameter"):
         validate_model(model)
+
+
+def test_median_replacement_reports_a_changed_choice():
+    unmasked = dict.fromkeys(FEATURES, 0)
+    training = {"train": {candidate: {"features": unmasked} for candidate in CANDIDATES}}
+    validation = {
+        "validate": {
+            candidate: {"features": {**unmasked, "int_mul": 1}} for candidate in CANDIDATES
+        }
+    }
+    coefficients = [0.0] * DIMENSIONS
+    o2_features = len(FEATURES) + (1 + len(FEATURES)) + 1
+    coefficients[o2_features + FEATURES.index("int_mul")] = -1.0
+    model = {"parameters": {
+        "intercept": 1.0, "coefficients": coefficients,
+        "means": [0.0] * DIMENSIONS, "scales": [1.0] * DIMENSIONS,
+    }}
+
+    result = feature_sensitivity(model, training, validation)
+    assert result["baseline_choices"] == {"validate": "O2"}
+    first, *remaining = result["features"]
+    assert first["feature"] == "int_mul"
+    assert first["mean_absolute_log_ratio_shift"] > 0
+    assert first["selected"] == {"validate": "O1"}
+    assert first["changed_choices"] == 1
+    assert all(row["changed_choices"] == 0 for row in remaining)

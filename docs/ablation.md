@@ -32,3 +32,31 @@ increase the number of independent validation observations.
   --dataset data/release/split --model ml/models/model.json \
   --output data/release/pipeline-ablation.json
 ```
+
+## Sensitivity to IR features
+
+How much does replacing a single feature change the model's relative runtime
+predictions? Replace each validation count with that feature's lower median
+across training programs. Score all three candidates with the frozen model.
+For each feature, take the mean absolute shift in pairwise log runtime ratios
+across both validation programs and all three candidate pairs. The policy
+retains a one-candidate deployment budget.
+
+| Feature | Replacement count | Mean absolute log-ratio shift |
+|---|---:|---:|
+| Integer multiplication | 0 | 0.02193 |
+| Signed division | 0 | 0.00610 |
+| Branches | 4 | 0.00345 |
+| Integer addition | 2 | 0.00215 |
+
+These were the four largest shifts. Checking all 12 features yielded zero
+selection changes. Multiplication moved the relative predictions most on
+these two programs. IR counts can be correlated, and replacing one count can
+produce a combination absent from real IR. These results describe the frozen
+model's sensitivity on this split.
+
+```bash
+.venv/bin/python -m ml.ablation features \
+  --dataset data/release/split --model ml/models/model.json \
+  --output data/release/feature-sensitivity.json
+```

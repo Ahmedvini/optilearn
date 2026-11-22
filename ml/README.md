@@ -10,3 +10,6 @@ Follow the [reproduction commands](../docs/experiment-protocol.md) to collect da
 and train. Use `optilearn compile SOURCE --ml-guided --model MODEL --report` to see
 the selected pipeline, model version and timing. See the [feature and selector
 contracts](../docs/selector-protocol.md) for compatibility and fallback behavior.
+
+The [validation ablations](../docs/ablation.md) show what changes when O1 is
+excluded or one IR feature at a time is replaced with a training-set median.
