@@ -1,32 +1,43 @@
 # Course requirements and scope confirmation (T01)
 
-This is the first actionable P0 task. The user has supplied the engineering
-scope in `project-spec.md`; no instructor approval or course rubric is present.
-This record is a draft and does not close T01. Person A is accountable, Person B
-contributes. The user supplied Person A as `Ahmedvini` and Person B as
-`Habibamohamed2006`; both accounts are verified. Person B is not yet assignable
-in the private repository.
+[#1](https://github.com/Ahmedvini/optilearn/issues/1) is open pending
+confirmation that OptiLearn is eligible for submission in CSC 113 and review
+by both teammates.
 
-Confirmed by the project request: two teammates; C++ frontend written with
-Flex/Bison; custom AST and semantic analysis; LLVM backend; Python/scikit-learn;
-12 relative weeks; baseline compiler before ML; 40 authoritative tasks; fixed
-O2/O3, equal-budget random selection, program-family split and correctness gates.
+## Evidence
 
-Questions requiring team/instructor evidence before T01 is accepted:
+- CSC 113 Lecture 2, *Language Design*, slides 88–89, describes a staged
+  compiler project that translates Cool to MIPS and requires no optimizations.
+  The local source is `../lecs/Lecture2_Language_Design_and_Cool.pdf`, relative
+  to the repository root. The deck credits Stanford CS143, so the current
+  assignment brief or instructor needs to confirm whether those slides govern
+  this submission.
+- The supplied [project specification](project-spec.md) proposes an OptiLang
+  compiler with a C++ Flex/Bison frontend, custom AST and semantic analysis,
+  LLVM backend, and Python/scikit-learn for optimization selection. Its initial
+  language uses integers, local variables, control flow and functions. The
+  [language draft](language-spec.md) records deferred features. The design uses
+  LLVM for native code generation and keeps fixed compilation independent of
+  the model. Sections 13–15 define a two-person plan over 12 relative weeks
+  and a 40-task backlog. The evaluation compares fixed O2/O3, equal-budget
+  random selection and ML selection on held-out program families.
+- GitHub lists a pending repository invitation for `Habibamohamed2006`.
+  The account is verified and repository assignment eligibility is pending.
 
-- Are LLVM, Flex/Bison, generated parsers, and Python libraries explicitly allowed?
-- What language features, compiler artifacts and algorithms does the rubric require?
-- What are the actual start date, final deadline and weekly time budget?
-- What are the required report, demonstration and submission formats?
-- What collaboration, attribution, AI-assistance and external-code rules apply?
-- Which repository license is desired, and when will Person B have repository access?
+## Pending course and team decisions
 
-Record answers with provenance and review date; link them from T01. Until then,
-setup and interface drafts proceed under the user's explicit authorization, with
-no claim of instructor approval. T02/T05/T08 remain dependency-blocked for formal
-acceptance. The board may exist provisionally while T08 stays Backlog.
+- Can OptiLang and LLVM be submitted in place of Cool and MIPS? Confirm the
+  required language features, backend target, compiler stages and algorithms.
+- Are Flex/Bison and generated parser code, LLVM/Clang, and Python/scikit-learn
+  permitted for the submission?
+- What artifacts must be submitted? Confirm the required source, build and test
+  evidence, report and demo formats, submission channel and final deadline.
+- What are the project start date, each teammate's availability, and the rules
+  for collaboration, attribution, AI assistance and external code?
+- When will the pending repository invitation be accepted, and which repository
+  license do the authors want?
 
-The original supplied specification is preserved at repository root and copied
-byte-for-byte to `docs/project-spec.md`. Sections 13–15 govern; Section 9's 27-task
-list and Section 10's compressed schedule are historical. No course constraints, calendar deadlines, or license terms have been invented.
-The user responded “no details” for course constraints and licensing; those remain unresolved.
+Record the assignment brief or instructor response, its date, and both
+teammates' review dates in this document. The team needs to resolve the language
+and backend decision before accepting T02, T05 and T08. Setup verification and
+interface drafts can proceed while that decision is pending.
