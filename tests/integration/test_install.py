@@ -53,6 +53,13 @@ with TemporaryDirectory() as temporary:
     report = json.loads(result.stderr.split("optilearn-report ", 1)[1])
     assert report["selector_backend"] == "python" and report["fallback_reason"] is None, report
 
+    source.write_text("int main() { int a[2]; a[1] = read_int(); print_int(a[1]); return 0; }\n")
+    executable = base / "example"
+    result = run(compiler, "compile", source, "--emit-exe", executable, cwd=base)
+    assert result.returncode == 0, result.stderr
+    result = run(executable, input="-300\n", cwd=base)
+    assert result.returncode == 0 and result.stdout == "-300\n", result
+
     config_path = assets / "config/pipelines.json"
     config_path.rename(config_path.with_suffix(".disabled"))
     result = run(compiler, "compile", source, cwd=base)

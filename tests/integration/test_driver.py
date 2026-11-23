@@ -112,6 +112,56 @@ class DriverContract(unittest.TestCase):
                                               check=False, cwd=self.directory)
                     self.assertIn(-executed.returncode, (signal.SIGILL, signal.SIGTRAP))
 
+    def test_arrays_and_integer_io(self):
+        self.source.write_text(
+            "int main() { int values[3]; values[read_int()] = read_int(); "
+            "print_int(values[0]); print_int(values[1]); print_int(values[2]); "
+            "for (int i = 0; i < 2; i = i + 1) { "
+            "  int values[1]; print_int(values[0]); values[0] = 9; "
+            "} return print_int(read_int()) == 2147483647; }"
+        )
+        for pipeline in CANDIDATES:
+            with self.subTest(pipeline=pipeline):
+                result = self.run_driver(
+                    "compile", self.source, "--pipeline", pipeline, "--emit-exe", self.output,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                executed = subprocess.run(
+                    [self.output], input=" 1\n-2147483648\t+2147483647", text=True,
+                    capture_output=True, timeout=5, cwd=self.directory,
+                )
+                self.assertEqual(executed.returncode, 1, executed.stderr)
+                self.assertEqual(executed.stderr, "")
+                self.assertEqual(executed.stdout, "0\n-2147483648\n0\n0\n0\n2147483647\n")
+                for index in ("-1", "3"):
+                    executed = subprocess.run(
+                        [self.output], input=f"{index} 0 0", text=True, capture_output=True,
+                        timeout=5, cwd=self.directory,
+                    )
+                    self.assertIn(-executed.returncode, (signal.SIGILL, signal.SIGTRAP))
+                for invalid in ("", "-", "3x", "2147483648", "-2147483649", "9" * 40):
+                    executed = subprocess.run(
+                        [self.output], input=invalid, text=True, capture_output=True,
+                        timeout=5, cwd=self.directory,
+                    )
+                    self.assertGreater(executed.returncode, 0)
+                    self.assertIn("optilearn: read_int", executed.stderr)
+
+    def test_dynamic_array_reads_trap(self):
+        self.source.write_text(
+            "int main() { int a[2]; print_int(a[read_int()]); return 0; }"
+        )
+        for pipeline in CANDIDATES:
+            result = self.run_driver(
+                "compile", self.source, "--pipeline", pipeline, "--emit-exe", self.output,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            executed = subprocess.run(
+                [self.output], input="2", text=True, capture_output=True,
+                timeout=5, cwd=self.directory,
+            )
+            self.assertIn(-executed.returncode, (signal.SIGILL, signal.SIGTRAP))
+
     def test_invalid_sources_do_not_publish_output(self):
         for source, expected in [
             ("int main() {\n return @; }", "invalid source byte"),
@@ -123,6 +173,15 @@ class DriverContract(unittest.TestCase):
             ("int main() { if (1) continue; return 0; }", "continue must be inside a loop"),
             ("int main() { for (int i = 0; i < 1; i = i+1) {} return i; }", "undeclared variable"),
             ("int main() { for (; 1; int x = 1) break; return 0; }", "syntax error"),
+            ("int main() { int a[0]; return 0; }", "array length"),
+            ("int main() { int a[2147483648]; return 0; }", "array length"),
+            ("int main() { int a[2]; return a[1 - 2]; }", "array index is out of bounds"),
+            ("int main() { int a[2]; a[2] = 3; return 0; }", "array index is out of bounds"),
+            ("int main() { int a[2]; return a; }", "requires an index"),
+            ("int main() { int a[2]; a = 5; return 0; }", "requires an index"),
+            ("int main() { int x = 3; return x[0]; }", "cannot index scalar"),
+            ("int main() { read_int(1); return 0; }", "wrong argument count"),
+            ("int main() { print_int(); return 0; }", "wrong argument count"),
         ]:
             with self.subTest(source=source):
                 self.source.write_text(source)

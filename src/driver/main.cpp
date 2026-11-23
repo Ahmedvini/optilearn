@@ -1,6 +1,7 @@
 #include "optilearn/codegen.hpp"
 #include "optilearn/parser.hpp"
 #include "optilearn/pipelines.hpp"
+#include "optilearn/runtime.hpp"
 #include "optilearn/selector.hpp"
 #include "optilearn/sema.hpp"
 
@@ -27,23 +28,30 @@ constexpr std::string_view help =
     "                         [--ml-guided [--model PATH] [--selector PATH]]\n"
     "Default: O2 and LLVM IR on stdout. Use --emit-ir - for stdout.\n";
 
-std::filesystem::path assetDirectory(const char *argv0) {
+struct Resources {
+  std::filesystem::path assets;
+  std::string runtime;
+};
+
+Resources findResources(const char *argv0) {
   auto executableDirectory =
       std::filesystem::path(llvm::sys::fs::getMainExecutable(argv0, nullptr)).parent_path();
   std::error_code error;
   if (std::filesystem::equivalent(executableDirectory, OPTILEARN_BUILD_DIR, error)) {
-    return OPTILEARN_SOURCE_DIR;
+    return {OPTILEARN_SOURCE_DIR, OPTILEARN_BUILD_RUNTIME};
   }
-  return (executableDirectory / OPTILEARN_DATA_FROM_BINDIR).lexically_normal();
+  return {(executableDirectory / OPTILEARN_DATA_FROM_BINDIR).lexically_normal(),
+          (executableDirectory / OPTILEARN_RUNTIME_FROM_BINDIR).lexically_normal().string()};
 }
 
 struct Options {
   explicit Options(const char *argv0)
-      : assets(assetDirectory(argv0)), config((assets / "config/pipelines.json").string()),
-        model((assets / "ml/models/model.json").string()),
-        pythonSelector((assets / "ml/selector.py").string()) {}
+      : resources(findResources(argv0)),
+        config((resources.assets / "config/pipelines.json").string()),
+        model((resources.assets / "ml/models/model.json").string()),
+        pythonSelector((resources.assets / "ml/selector.py").string()) {}
 
-  const std::filesystem::path assets;
+  const Resources resources;
   std::string source;
   std::string pipeline = "O2";
   std::string output = "-";
@@ -178,9 +186,13 @@ int emit(const llvm::Module &module, const Options &options) {
     if (auto error = llvm::sys::fs::createUniqueFile(options.output + ".%%%%%%", output.path)) {
       return fail("cannot stage output: " + error.message());
     }
-    const llvm::SmallVector<llvm::StringRef, 12> arguments = {
+    llvm::SmallVector<llvm::StringRef, 12> arguments = {
         *clang, "-x", "ir", "-O0", ir.path, "-o", output.path,
     };
+    if (module.getFunction(optilearn::readIntSymbol) ||
+        module.getFunction(optilearn::printIntSymbol)) {
+      arguments.append({"-x", "none", options.resources.runtime});
+    }
     std::string diagnostic;
     const auto status =
         llvm::sys::ExecuteAndWait(*clang, arguments, std::nullopt, {}, 60, 0, &diagnostic);

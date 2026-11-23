@@ -44,18 +44,29 @@ target_include_directories(optilearn_llvm SYSTEM PUBLIC ${LLVM_INCLUDE_DIRS})
 target_compile_options(optilearn_llvm PUBLIC ${LLVM_DEFINITIONS_LIST})
 optilearn_warnings(optilearn_llvm)
 
+add_library(optilearn_runtime STATIC src/runtime/io.c)
+set_target_properties(optilearn_runtime PROPERTIES OUTPUT_NAME optilearn-runtime
+  C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+optilearn_warnings(optilearn_runtime)
+
 add_executable(optilearn src/driver/main.cpp src/driver/selector.cpp)
+add_dependencies(optilearn optilearn_runtime)
 target_link_libraries(optilearn PRIVATE optilearn_llvm)
 file(RELATIVE_PATH OPTILEARN_DATA_FROM_BINDIR
   "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_DATADIR}/optilearn")
+file(RELATIVE_PATH OPTILEARN_RUNTIME_FROM_BINDIR "${CMAKE_INSTALL_FULL_BINDIR}"
+  "${CMAKE_INSTALL_FULL_LIBDIR}/optilearn/${CMAKE_STATIC_LIBRARY_PREFIX}optilearn-runtime${CMAKE_STATIC_LIBRARY_SUFFIX}")
 target_compile_definitions(optilearn PRIVATE
   OPTILEARN_VERSION="${PROJECT_VERSION}"
   OPTILEARN_BUILD_DIR="$<TARGET_FILE_DIR:optilearn>"
+  OPTILEARN_BUILD_RUNTIME="$<TARGET_FILE:optilearn_runtime>"
   OPTILEARN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-  OPTILEARN_DATA_FROM_BINDIR="${OPTILEARN_DATA_FROM_BINDIR}")
+  OPTILEARN_DATA_FROM_BINDIR="${OPTILEARN_DATA_FROM_BINDIR}"
+  OPTILEARN_RUNTIME_FROM_BINDIR="${OPTILEARN_RUNTIME_FROM_BINDIR}")
 optilearn_warnings(optilearn)
 
 install(TARGETS optilearn RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(TARGETS optilearn_runtime ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}/optilearn")
 install(FILES config/pipelines.json DESTINATION "${CMAKE_INSTALL_DATADIR}/optilearn/config")
 install(FILES ml/selector.py ml/contracts.py ml/model.py
   DESTINATION "${CMAKE_INSTALL_DATADIR}/optilearn/ml")
@@ -79,7 +90,8 @@ if(BUILD_TESTING)
   set_tests_properties(driver_contract PROPERTIES
     ENVIRONMENT "OPTILEARN_EXPECTED_VERSION=${PROJECT_VERSION}")
 
-  if(NOT IS_ABSOLUTE "${CMAKE_INSTALL_BINDIR}" AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
+  if(NOT IS_ABSOLUTE "${CMAKE_INSTALL_BINDIR}" AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}"
+      AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
     add_test(NAME install_contract COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_install.py"
       "${CMAKE_COMMAND}" "${CMAKE_BINARY_DIR}" "$<CONFIG>"

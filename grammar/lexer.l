@@ -41,6 +41,8 @@ using optilearn::TokenKind;
 ")"                  { return lexer.token(TokenKind::RParen); }
 "{"                  { return lexer.token(TokenKind::LBrace); }
 "}"                  { return lexer.token(TokenKind::RBrace); }
+"["                  { return lexer.token(TokenKind::LBracket); }
+"]"                  { return lexer.token(TokenKind::RBracket); }
 ";"                  { return lexer.token(TokenKind::Semicolon); }
 ","                  { return lexer.token(TokenKind::Comma); }
 "="                  { return lexer.token(TokenKind::Assign); }

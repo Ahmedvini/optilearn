@@ -46,6 +46,8 @@ static Parser::symbol_type yylex(Lexer &lexer) {
   case TokenKind::RParen: return Parser::make_RPAREN(token.range);
   case TokenKind::LBrace: return Parser::make_LBRACE(token.range);
   case TokenKind::RBrace: return Parser::make_RBRACE(token.range);
+  case TokenKind::LBracket: return Parser::make_LBRACKET(token.range);
+  case TokenKind::RBracket: return Parser::make_RBRACKET(token.range);
   case TokenKind::Semicolon: return Parser::make_SEMICOLON(token.range);
   case TokenKind::Comma: return Parser::make_COMMA(token.range);
   case TokenKind::Assign: return Parser::make_ASSIGN(token.range);
@@ -73,6 +75,7 @@ static Parser::symbol_type yylex(Lexer &lexer) {
 %token <std::string> NAME "identifier"
 %token <std::uint32_t> INTEGER "integer"
 %token LPAREN "(" RPAREN ")" LBRACE "{" RBRACE "}" SEMICOLON ";" COMMA "," ASSIGN "="
+%token LBRACKET "[" RBRACKET "]"
 %token PLUS "+" MINUS "-" STAR "*" SLASH "/" PERCENT "%"
 %token EQUAL "==" NOT_EQUAL "!=" LESS "<" LESS_EQUAL "<=" GREATER ">" GREATER_EQUAL ">="
 
@@ -85,7 +88,7 @@ static Parser::symbol_type yylex(Lexer &lexer) {
 %type <std::vector<optilearn::Binding>> parameters parameter_list
 %type <std::vector<optilearn::StmtPtr>> statements
 %type <optilearn::StmtPtr> block statement declaration assignment for_init for_step
-%type <optilearn::ExprPtr> expr equality ordering addition product unary primary for_test
+%type <optilearn::ExprPtr> expr equality ordering addition product unary primary lvalue call for_test
 %type <std::vector<optilearn::ExprPtr>> arguments argument_list
 
 %%
@@ -120,6 +123,7 @@ statement:
   block { $$ = std::move($1); }
 | declaration SEMICOLON { $$ = std::move($1); $$->range = @$; }
 | assignment SEMICOLON { $$ = std::move($1); $$->range = @$; }
+| call SEMICOLON { $$ = optilearn::statement(@$, CallStatement{std::move($1)}); }
 | IF LPAREN expr RPAREN statement %prec IF_WITHOUT_ELSE {
     $$ = optilearn::statement(@$, If{std::move($3), std::move($5), nullptr});
   }
@@ -137,11 +141,16 @@ statement:
 | RETURN expr SEMICOLON { $$ = optilearn::statement(@$, Return{std::move($2)}); }
 ;
 
-declaration: INT NAME ASSIGN expr {
-  $$ = optilearn::statement(@$, Declaration{{@2, std::move($2)}, std::move($4)});
-};
-assignment: NAME ASSIGN expr {
-  $$ = optilearn::statement(@$, Assignment{{std::move($1)}, std::move($3)});
+declaration:
+  INT NAME ASSIGN expr {
+    $$ = optilearn::statement(@$, Declaration{{@2, std::move($2)}, std::move($4)});
+  }
+| INT NAME LBRACKET INTEGER RBRACKET {
+    $$ = optilearn::statement(@$, Declaration{{@2, std::move($2), $4}, nullptr});
+  }
+;
+assignment: lvalue ASSIGN expr {
+  $$ = optilearn::statement(@$, Assignment{std::move($1), std::move($3)});
 };
 for_init: %empty {} | declaration { $$ = std::move($1); } | assignment { $$ = std::move($1); };
 for_test: %empty {} | expr { $$ = std::move($1); };
@@ -178,10 +187,17 @@ unary:
 ;
 primary:
   INTEGER { $$ = expression(@$, Literal{$1}); }
-| NAME { $$ = expression(@$, Name{std::move($1)}); }
-| NAME LPAREN arguments RPAREN { $$ = expression(@$, Call{std::move($1), std::move($3)}); }
+| lvalue { $$ = std::move($1); }
+| call { $$ = std::move($1); }
 | LPAREN expr RPAREN { $$ = std::move($2); $$->range = @$; }
 ;
+lvalue:
+  NAME { $$ = expression(@$, Name{std::move($1)}); }
+| NAME LBRACKET expr RBRACKET {
+    $$ = expression(@$, Index{{std::move($1)}, std::move($3)});
+  }
+;
+call: NAME LPAREN arguments RPAREN { $$ = expression(@$, Call{std::move($1), std::move($3)}); };
 
 arguments: %empty {} | argument_list { $$ = std::move($1); };
 argument_list:
