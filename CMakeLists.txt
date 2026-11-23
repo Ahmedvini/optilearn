@@ -68,7 +68,7 @@ optilearn_warnings(optilearn)
 install(TARGETS optilearn RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(TARGETS optilearn_runtime ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}/optilearn")
 install(FILES config/pipelines.json DESTINATION "${CMAKE_INSTALL_DATADIR}/optilearn/config")
-install(FILES ml/selector.py ml/contracts.py ml/model.py
+install(FILES ml/__init__.py ml/selector.py ml/contracts.py ml/model.py
   DESTINATION "${CMAKE_INSTALL_DATADIR}/optilearn/ml")
 
 set(CPACK_GENERATOR TGZ)
