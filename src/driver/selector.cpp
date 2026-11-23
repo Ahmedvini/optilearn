@@ -48,6 +48,11 @@ template <typename Names> bool sameNames(const llvm::json::Array *array, const N
   return true;
 }
 
+std::optional<std::uint64_t> readUnsigned(const llvm::json::Object &object, llvm::StringRef key) {
+  const auto *value = object.get(key);
+  return value ? value->getAsUINT64() : std::nullopt;
+}
+
 bool readParameters(const llvm::json::Object &object, llvm::StringRef key, Parameters &values) {
   const auto *array = object.getArray(key);
   if (!array || array->size() != values.size()) {
@@ -94,8 +99,8 @@ std::optional<Selection> selectNative(llvm::StringRef model, const llvm::json::O
     return selection;
   }
   const auto *object = parsed->getAsObject();
-  if (!object || object->size() != 7 || object->getInteger("schema_version") != 1 ||
-      object->getInteger("feature_schema_version") != featureSchemaVersion ||
+  if (!object || object->size() != 7 || readUnsigned(*object, "schema_version") != 1 ||
+      readUnsigned(*object, "feature_schema_version") != featureSchemaVersion ||
       !sameNames(object->getArray("candidates"), candidateIds) ||
       !sameNames(object->getArray("features"), featureNames) || !object->get("training")) {
     return selection;
@@ -125,8 +130,8 @@ std::optional<Selection> selectNative(llvm::StringRef model, const llvm::json::O
   std::array<double, featureCount> values{};
   const auto inferenceStart = Clock::now();
   for (std::size_t index = 0; index < values.size(); ++index) {
-    const auto count = features ? features->getInteger(featureNames[index]) : std::nullopt;
-    if (!count || *count < 0) {
+    const auto count = features ? readUnsigned(*features, featureNames[index]) : std::nullopt;
+    if (!count || *count > std::numeric_limits<std::int64_t>::max()) {
       selection.fallbackReason = "invalid selector features";
       return selection;
     }
@@ -272,30 +277,25 @@ Reply invoke(llvm::StringRef script, llvm::StringRef model, llvm::StringRef requ
 }
 
 bool validateReply(const llvm::json::Object &reply, Selection &selection) {
-  const auto *candidates = reply.getArray("candidates");
-  if (reply.size() != 7 || reply.getInteger("schema_version") != 1 ||
-      reply.getInteger("feature_schema_version") != featureSchemaVersion || !candidates ||
-      candidates->size() != candidateIds.size()) {
+  if (reply.size() != 7 || readUnsigned(reply, "schema_version") != 1 ||
+      readUnsigned(reply, "feature_schema_version") != featureSchemaVersion ||
+      !sameNames(reply.getArray("candidates"), candidateIds)) {
     return false;
-  }
-  for (std::size_t index = 0; index < candidateIds.size(); ++index) {
-    if ((*candidates)[index].getAsString() != candidateIds[index]) {
-      return false;
-    }
   }
   const auto candidate = reply.getString("selected_pipeline");
   const auto runtime = reply.getNumber("predicted_runtime_ns");
-  const auto inference = reply.getInteger("inference_time_ns");
+  const auto inference = readUnsigned(reply, "inference_time_ns");
   const auto version = reply.getString("model_version");
   if (!candidate || !llvm::is_contained(candidateIds, *candidate) || !runtime ||
-      !std::isfinite(*runtime) || *runtime <= 0 || !inference || *inference < 0 ||
-      *inference > selection.selectorNs || !version || version->size() != 64 ||
+      !std::isfinite(*runtime) || *runtime <= 0 || !inference ||
+      *inference > static_cast<std::uint64_t>(selection.selectorNs) || !version ||
+      version->size() != 64 ||
       version->find_first_not_of("0123456789abcdef") != llvm::StringRef::npos) {
     return false;
   }
   selection.pipeline = candidate->str();
   selection.modelVersion = version->str();
-  selection.inferenceNs = *inference;
+  selection.inferenceNs = static_cast<std::int64_t>(*inference);
   selection.predictedRuntimeNs = *runtime;
   return true;
 }

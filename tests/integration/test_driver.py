@@ -245,6 +245,7 @@ class DriverContract(unittest.TestCase):
             {"selected_pipeline": "O0"}, {"predicted_runtime_ns": 0},
             {"feature_schema_version": 2}, {"candidates": ["O1", "O2"]},
             {"model_version": "unknown"}, {"inference_time_ns": -1},
+            {"schema_version": 1.0}, {"inference_time_ns": 9.223372036854776e18},
         ]
         scripts = [
             ("print('not JSON')", "invalid selector response"),
@@ -270,6 +271,27 @@ class DriverContract(unittest.TestCase):
         missing = self.run_driver("compile", self.source, "--ml-guided",
                                   "--model", self.directory / "absent.json", "--report")
         self.assertEqual(self.report(missing)["fallback_reason"], "model file is missing")
+
+    def test_native_selector_rejects_bad_schema_and_predictions(self):
+        self.source.write_text("int main() { return 42; }")
+        model_path, _ = self.model_file()
+        trained = json.loads(model_path.read_text())
+        del trained["model_version"]
+        for change, reason in (
+            ({"schema_version": 1.0}, "invalid or incompatible model"),
+            ({"parameters": trained["parameters"] | {"intercept": 10000.0}},
+             "invalid predicted runtime"),
+        ):
+            with self.subTest(reason=reason):
+                model = trained | change
+                model["model_version"] = digest_bytes(canonical(model))
+                model_path.write_bytes(canonical(model) + b"\n")
+                result = self.run_driver("compile", self.source, "--ml-guided", "--model",
+                                         model_path, "--report", env=dict(os.environ, PATH=""))
+                observed = self.report(result)
+                self.assertEqual(observed["pipeline"], "O2")
+                self.assertEqual(observed["selector_backend"], "native")
+                self.assertEqual(observed["fallback_reason"], reason)
 
     def test_ml_unavailable_python_or_temp_directory_uses_baseline(self):
         self.source.write_text("int main() { return 42; }")
