@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(OptiLearn VERSION 0.2.0 LANGUAGES C CXX)
+project(OptiLearn VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -72,6 +72,7 @@ install(FILES ml/__init__.py ml/selector.py ml/contracts.py ml/model.py
   DESTINATION "${CMAKE_INSTALL_DATADIR}/optilearn/ml")
 
 set(CPACK_GENERATOR TGZ)
+set(CPACK_PACKAGE_FILE_NAME "OptiLearn-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 include(CPack)
 
 if(BUILD_TESTING)
