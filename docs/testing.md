@@ -10,9 +10,10 @@ Run `./scripts/build.sh` and `./scripts/run_tests.sh` after installing the
 - `llvm_api_smoke` exercises compiler verification and optimization with all three
   candidate pipelines and an intentionally unterminated block.
 - `driver_contract` compiles and executes programs across O1, O2 and O3. It covers
-  recursion, control flow, integer wraparound and division traps, along with
+  recursion, nested loop control and scope, integer wraparound and division traps, along with
   CLI errors, invalid inputs, absent tools and atomic output. It also checks
-  feature counts, the runtime allowlist, model selection and O2 fallback after
+  feature counts, the runtime allowlist, native/Python prediction agreement and
+  O2 fallback after
   malformed, oversized, incompatible or timed-out responses.
 - Pytest checks dataset contracts, group split checks, input failures, timing
   aggregation and GitHub roadmap tooling.

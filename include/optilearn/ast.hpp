@@ -85,13 +85,21 @@ struct While {
   ExprPtr condition;
   StmtPtr body;
 };
+struct For {
+  StmtPtr initializer;
+  ExprPtr condition;
+  StmtPtr step;
+  StmtPtr body;
+};
+struct Break {};
+struct Continue {};
 struct Return {
   ExprPtr value;
 };
 
 struct Stmt {
   SourceRange range;
-  std::variant<Block, Declaration, Assignment, If, While, Return> node;
+  std::variant<Block, Declaration, Assignment, If, While, For, Break, Continue, Return> node;
 };
 
 struct Function {

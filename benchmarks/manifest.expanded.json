@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "programs": [
+    {
+      "id": "branch_sum_small",
+      "family": "branch_sum",
+      "source": "benchmarks/sources/branch_sum.opt",
+      "input": 450000,
+      "expected": 23134847
+    },
+    {
+      "id": "branch_sum_large",
+      "family": "branch_sum",
+      "source": "benchmarks/sources/branch_sum.opt",
+      "input": 900000,
+      "expected": 46271699
+    },
+    {
+      "id": "circle_points_small",
+      "family": "circle_points",
+      "source": "benchmarks/sources/circle_points.opt",
+      "input": 900,
+      "expected": 635242
+    },
+    {
+      "id": "circle_points_large",
+      "family": "circle_points",
+      "source": "benchmarks/sources/circle_points.opt",
+      "input": 1500,
+      "expected": 1765642
+    },
+    {
+      "id": "collatz_small",
+      "family": "collatz",
+      "source": "benchmarks/sources/collatz.opt",
+      "input": 35000,
+      "expected": 1837710
+    },
+    {
+      "id": "collatz_large",
+      "family": "collatz",
+      "source": "benchmarks/sources/collatz.opt",
+      "input": 70000,
+      "expected": 3675420
+    },
+    {
+      "id": "compositions_small",
+      "family": "compositions",
+      "source": "benchmarks/sources/compositions.opt",
+      "input": 2000,
+      "expected": 19191
+    },
+    {
+      "id": "compositions_large",
+      "family": "compositions",
+      "source": "benchmarks/sources/compositions.opt",
+      "input": 3500,
+      "expected": 58584
+    },
+    {
+      "id": "digit_sum_small",
+      "family": "digit_sum",
+      "source": "benchmarks/sources/digit_sum.opt",
+      "input": 150000,
+      "expected": 3300006
+    },
+    {
+      "id": "digit_sum_large",
+      "family": "digit_sum",
+      "source": "benchmarks/sources/digit_sum.opt",
+      "input": 300000,
+      "expected": 7050003
+    },
+    {
+      "id": "divisor_count_small",
+      "family": "divisor_count",
+      "source": "benchmarks/sources/divisor_count.opt",
+      "input": 12000,
+      "expected": 114587
+    },
+    {
+      "id": "divisor_count_large",
+      "family": "divisor_count",
+      "source": "benchmarks/sources/divisor_count.opt",
+      "input": 24000,
+      "expected": 245792
+    },
+    {
+      "id": "euclid_small",
+      "family": "euclid",
+      "source": "benchmarks/sources/euclid.opt",
+      "input": 90000,
+      "expected": 423886
+    },
+    {
+      "id": "euclid_large",
+      "family": "euclid",
+      "source": "benchmarks/sources/euclid.opt",
+      "input": 180000,
+      "expected": 771291
+    },
+    {
+      "id": "fibonacci_small",
+      "family": "fibonacci",
+      "source": "benchmarks/sources/fibonacci.opt",
+      "input": 450000,
+      "expected": 58288
+    },
+    {
+      "id": "fibonacci_large",
+      "family": "fibonacci",
+      "source": "benchmarks/sources/fibonacci.opt",
+      "input": 900000,
+      "expected": 36436
+    },
+    {
+      "id": "integer_root_small",
+      "family": "integer_root",
+      "source": "benchmarks/sources/integer_root.opt",
+      "input": 27000,
+      "expected": 2944374
+    },
+    {
+      "id": "integer_root_large",
+      "family": "integer_root",
+      "source": "benchmarks/sources/integer_root.opt",
+      "input": 65000,
+      "expected": 11015599
+    },
+    {
+      "id": "interval_coverage_small",
+      "family": "interval_coverage",
+      "source": "benchmarks/sources/interval_coverage.opt",
+      "input": 5000,
+      "expected": 41021
+    },
+    {
+      "id": "interval_coverage_large",
+      "family": "interval_coverage",
+      "source": "benchmarks/sources/interval_coverage.opt",
+      "input": 14000,
+      "expected": 114855
+    },
+    {
+      "id": "inversion_count_small",
+      "family": "inversion_count",
+      "source": "benchmarks/sources/inversion_count.opt",
+      "input": 1400,
+      "expected": 482908
+    },
+    {
+      "id": "inversion_count_large",
+      "family": "inversion_count",
+      "source": "benchmarks/sources/inversion_count.opt",
+      "input": 2200,
+      "expected": 1195984
+    },
+    {
+      "id": "matrix_trace_small",
+      "family": "matrix_trace",
+      "source": "benchmarks/sources/matrix_trace.opt",
+      "input": 7000,
+      "expected": 8063921
+    },
+    {
+      "id": "matrix_trace_large",
+      "family": "matrix_trace",
+      "source": "benchmarks/sources/matrix_trace.opt",
+      "input": 22000,
+      "expected": 25343688
+    },
+    {
+      "id": "modular_power_small",
+      "family": "modular_power",
+      "source": "benchmarks/sources/modular_power.opt",
+      "input": 70000,
+      "expected": 54450
+    },
+    {
+      "id": "modular_power_large",
+      "family": "modular_power",
+      "source": "benchmarks/sources/modular_power.opt",
+      "input": 140000,
+      "expected": 5381
+    },
+    {
+      "id": "modular_sum_small",
+      "family": "modular_sum",
+      "source": "benchmarks/sources/modular_sum.opt",
+      "input": 450000,
+      "expected": 34011
+    },
+    {
+      "id": "modular_sum_large",
+      "family": "modular_sum",
+      "source": "benchmarks/sources/modular_sum.opt",
+      "input": 900000,
+      "expected": 13649
+    },
+    {
+      "id": "piecewise_small",
+      "family": "piecewise",
+      "source": "benchmarks/sources/piecewise.opt",
+      "input": 450000,
+      "expected": 60845093
+    },
+    {
+      "id": "piecewise_large",
+      "family": "piecewise",
+      "source": "benchmarks/sources/piecewise.opt",
+      "input": 900000,
+      "expected": 121679574
+    },
+    {
+      "id": "polynomial_scan_small",
+      "family": "polynomial_scan",
+      "source": "benchmarks/sources/polynomial_scan.opt",
+      "input": 120000,
+      "expected": 6983
+    },
+    {
+      "id": "polynomial_scan_large",
+      "family": "polynomial_scan",
+      "source": "benchmarks/sources/polynomial_scan.opt",
+      "input": 330000,
+      "expected": 26566
+    },
+    {
+      "id": "prime_count_small",
+      "family": "prime_count",
+      "source": "benchmarks/sources/prime_count.opt",
+      "input": 43000,
+      "expected": 4494
+    },
+    {
+      "id": "prime_count_large",
+      "family": "prime_count",
+      "source": "benchmarks/sources/prime_count.opt",
+      "input": 87000,
+      "expected": 8450
+    },
+    {
+      "id": "rolling_hash_small",
+      "family": "rolling_hash",
+      "source": "benchmarks/sources/rolling_hash.opt",
+      "input": 225000,
+      "expected": 48482
+    },
+    {
+      "id": "rolling_hash_large",
+      "family": "rolling_hash",
+      "source": "benchmarks/sources/rolling_hash.opt",
+      "input": 450000,
+      "expected": 7096
+    },
+    {
+      "id": "run_length_small",
+      "family": "run_length",
+      "source": "benchmarks/sources/run_length.opt",
+      "input": 180000,
+      "expected": 465378
+    },
+    {
+      "id": "run_length_large",
+      "family": "run_length",
+      "source": "benchmarks/sources/run_length.opt",
+      "input": 490000,
+      "expected": 1266868
+    },
+    {
+      "id": "triangle_count_small",
+      "family": "triangle_count",
+      "source": "benchmarks/sources/triangle_count.opt",
+      "input": 1100,
+      "expected": 303050
+    },
+    {
+      "id": "triangle_count_large",
+      "family": "triangle_count",
+      "source": "benchmarks/sources/triangle_count.opt",
+      "input": 1800,
+      "expected": 810900
+    }
+  ]
+}

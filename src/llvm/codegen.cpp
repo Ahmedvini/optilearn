@@ -50,7 +50,7 @@ private:
     return slot;
   }
 
-  llvm::BasicBlock *block(llvm::StringRef name) {
+  llvm::BasicBlock *block(const llvm::Twine &name) {
     return llvm::BasicBlock::Create(module_.getContext(), name,
                                     builder_.GetInsertBlock()->getParent());
   }
@@ -178,17 +178,49 @@ private:
     builder_.SetInsertPoint(merge);
   }
 
-  void lower(const While &node) {
-    auto *check = block("while.test");
-    auto *body = block("while.body");
-    auto *exit = block("while.end");
+  void lowerLoop(llvm::StringRef prefix, const Expr *test, const Stmt *step,
+                 const Stmt &statement) {
+    auto *check = block(prefix + ".test");
+    auto *body = block(prefix + ".body");
+    auto *exit = block(prefix + ".end");
+    auto *next = step ? block(prefix + ".step") : check;
     builder_.CreateBr(check);
     builder_.SetInsertPoint(check);
-    builder_.CreateCondBr(condition(*node.condition), body, exit);
+    if (test) {
+      builder_.CreateCondBr(condition(*test), body, exit);
+    } else {
+      builder_.CreateBr(body);
+    }
     builder_.SetInsertPoint(body);
-    emit(*node.body);
-    branchIfOpen(check);
+    loops_.push_back({exit, next});
+    emit(statement);
+    loops_.pop_back();
+    branchIfOpen(next);
+    if (step) {
+      builder_.SetInsertPoint(next);
+      emit(*step);
+      builder_.CreateBr(check);
+    }
     builder_.SetInsertPoint(exit);
+  }
+
+  void lower(const While &node) { lowerLoop("while", node.condition.get(), nullptr, *node.body); }
+
+  void lower(const For &node) {
+    if (node.initializer) {
+      emit(*node.initializer);
+    }
+    lowerLoop("for", node.condition.get(), node.step.get(), *node.body);
+  }
+
+  void lower(const Break &) {
+    builder_.CreateBr(loops_.back().exit);
+    builder_.ClearInsertionPoint();
+  }
+
+  void lower(const Continue &) {
+    builder_.CreateBr(loops_.back().next);
+    builder_.ClearInsertionPoint();
   }
 
   void lower(const Return &node) {
@@ -204,6 +236,11 @@ private:
     return true;
   }
 
+  struct LoopTargets {
+    llvm::BasicBlock *exit;
+    llvm::BasicBlock *next;
+  };
+  std::vector<LoopTargets> loops_;
   llvm::Module &module_;
   llvm::IRBuilder<> builder_;
   std::unordered_map<const Function *, llvm::Function *> functions_;

@@ -1,5 +1,6 @@
 """Independent integer references for the finite benchmark inputs."""
 
+from itertools import groupby
 from math import gcd, isqrt
 
 
@@ -65,9 +66,78 @@ def piecewise(n):
     )
 
 
+def prime_count(n):
+    prime = bytearray(b"\x01") * (n + 1)
+    prime[0:2] = b"\x00\x00"
+    for divisor in range(2, isqrt(n) + 1):
+        if prime[divisor]:
+            start = divisor * divisor
+            prime[start::divisor] = bytes((n - start) // divisor + 1)
+    return sum(prime)
+
+
+def circle_points(n):
+    return sum(isqrt(n * n - x * x) for x in range(1, n + 1))
+
+
+def integer_root(n):
+    return sum(map(isqrt, range(1, n + 1)))
+
+
+def compositions(n):
+    counts = [1] + [0] * n
+    for weight in (3, 5, 7):
+        for total in range(weight, n + 1):
+            counts[total] += counts[total - weight]
+    return counts[n]
+
+
+def interval_coverage(n):
+    starts = ((13 * i + 5) % 64 for i in range(n))
+    return sum(min(64 - start, (7 * i + 3) % 19) for i, start in enumerate(starts))
+
+
+def matrix_trace(n):
+    def contribution(seed):
+        left = [[(seed + 3 * r + 5 * c) % 19 for c in range(4)] for r in range(4)]
+        right = [[(2 * seed + 7 * r + c) % 17 for c in range(4)] for r in range(4)]
+        return sum(sum(a * b for a, b in zip(row, col)) for row, col in zip(left, zip(*right)))
+    return sum(map(contribution, range(n)))
+
+
+def triangle_count(n):
+    return sum(n + 1 - max(i, n - i + 1) for i in range(1, n + 1))
+
+
+def polynomial_scan(n):
+    coefficients = (1, 4, 9, 16, 25)
+    return sum(sum(weight * (i % 113)**power
+                   for power, weight in enumerate(coefficients)) for i in range(n)) % 65521
+
+
+def inversion_count(n):
+    counts = [0] * 113
+    inversions = 0
+    for i in range(n):
+        value = (7 * i + 3) % 113
+        inversions += sum(counts[value + 1:])
+        counts[value] += 1
+    return inversions
+
+
+def run_length(n):
+    values = ((i // 7 + i % 17) // 3 % 11 for i in range(n))
+    return sum(sum(1 for _ in run)**2 for _, run in groupby(values))
+
+
 REFERENCES = {
     "modular_sum": modular_sum, "rolling_hash": rolling_hash, "collatz": collatz,
     "euclid": euclid, "branch_sum": branch_sum, "fibonacci": fibonacci,
     "digit_sum": digit_sum, "modular_power": modular_power,
     "divisor_count": divisor_count, "piecewise": piecewise,
+    "prime_count": prime_count, "circle_points": circle_points, "integer_root": integer_root,
+    "compositions": compositions, "interval_coverage": interval_coverage,
+    "matrix_trace": matrix_trace, "triangle_count": triangle_count,
+    "polynomial_scan": polynomial_scan, "inversion_count": inversion_count,
+    "run_length": run_length,
 }

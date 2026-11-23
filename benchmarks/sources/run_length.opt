@@ -1,0 +1,18 @@
+int workload(int n) {
+  int total = 0;
+  int last = 0;
+  int run = 1;
+  for (int i = 1; i < n; i = i + 1) {
+    int current = ((i / 7 + i % 17) / 3) % 11;
+    if (current == last) {
+      run = run + 1;
+      continue;
+    }
+    total = total + run * run;
+    run = 1;
+    last = current;
+  }
+  return total + run * run;
+}
+
+int main() { return workload(1000); }

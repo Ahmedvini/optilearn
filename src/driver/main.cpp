@@ -33,7 +33,7 @@ struct Options {
   std::string output = "-";
   std::string config = OPTILEARN_DEFAULT_CONFIG;
   std::string model = OPTILEARN_DEFAULT_MODEL;
-  std::string selector = OPTILEARN_SELECTOR;
+  std::optional<llvm::StringRef> selector;
   bool executable = false;
   bool mlGuided = false;
   bool report = false;
@@ -236,7 +236,7 @@ int compile(const Options &options) {
     featureRecord["schema_version"] = 1;
     featureRecord["candidates"] = std::move(candidates);
     selection =
-        optilearn::selectPipeline(options.selector, options.model, std::move(featureRecord));
+        optilearn::selectPipeline(options.model, std::move(featureRecord), options.selector);
     if (selection.fallbackReason) {
       llvm::errs() << "warning: ML selection fell back to O2: " << *selection.fallbackReason
                    << '\n';
@@ -264,6 +264,12 @@ int compile(const Options &options) {
                {"optimization_ns", optimizerTime},
                {"selector_ns", selection.selectorNs},
                {"inference_ns", selection.inferenceNs},
+               {"selector_backend", selection.backend.empty()
+                                        ? llvm::json::Value(nullptr)
+                                        : llvm::json::Value(selection.backend)},
+               {"predicted_runtime_ns", selection.predictedRuntimeNs
+                                            ? llvm::json::Value(*selection.predictedRuntimeNs)
+                                            : llvm::json::Value(nullptr)},
                {"model_version",
                 selection.modelVersion ? llvm::json::Value(*selection.modelVersion) : nullptr},
                {"fallback_reason",

@@ -1,0 +1,15 @@
+int workload(int n) {
+  int trace = 0;
+  for (int seed = 0; seed < n; seed = seed + 1) {
+    for (int r = 0; r < 4; r = r + 1) {
+      for (int c = 0; c < 4; c = c + 1) {
+        int a = (seed + 3 * r + 5 * c) % 19;
+        int b = (2 * seed + 7 * c + r) % 17;
+        trace = trace + a * b;
+      }
+    }
+  }
+  return trace;
+}
+
+int main() { return workload(1000); }

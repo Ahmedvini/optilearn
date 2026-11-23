@@ -5,7 +5,7 @@ flowchart LR
   Source --> Flex --> Bison --> AST --> Semantic --> IR
   IR --> Verify --> Features --> Selector --> Optimize --> VerifyAfter[Verify]
   Verify --> Optimize
-  Model[Python model] --> Selector
+  Model[Trained Ridge JSON] --> Selector
   VerifyAfter --> Clang --> Executable --> Correctness --> Measurements
 ```
 
@@ -31,11 +31,11 @@ after optimization. LLVM's new pass manager runs only the three validated
 pipelines in `config/pipelines.json`.
 
 In ML mode the driver extracts [versioned features](selector-protocol.md) from
-the verified unoptimized module. It starts the Python selector with an argument
-array and a bounded response pipe. The selector validates its JSON model and
-returns the best runtime prediction through a versioned response. The driver
-validates the response and falls back to O2 if necessary. Fixed mode goes
-directly from verification to optimization.
+the verified unoptimized module. It loads the canonical Ridge model and
+scores the candidates in C++. The Python selector remains available through
+an argument array and a bounded response pipe. The driver validates the model
+or response and falls back to O2 if necessary. Fixed mode goes directly from
+verification to optimization.
 
 For executable output the compiler invokes Clang 18 with the optimized IR as
 input and checks its exit status. It stages output near the destination and

@@ -1,0 +1,12 @@
+int workload(int n) {
+  int count = 0;
+  for (int x = 1; x <= n; x = x + 1) {
+    for (int y = 1; y <= n; y = y + 1) {
+      if (x * x + y * y > n * n) break;
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+int main() { return workload(1000); }

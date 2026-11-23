@@ -1,0 +1,16 @@
+int workload(int n) {
+  int total = 0;
+  for (int value = 1; value <= n; value = value + 1) {
+    int lo = 1;
+    int hi = value;
+    while (lo <= hi) {
+      int mid = lo + (hi - lo) / 2;
+      if (mid > value / mid) hi = mid - 1;
+      else lo = mid + 1;
+    }
+    total = total + hi;
+  }
+  return total;
+}
+
+int main() { return workload(1000); }

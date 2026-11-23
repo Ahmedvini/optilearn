@@ -1,0 +1,14 @@
+int workload(int n) {
+  int total = 0;
+  for (int i = 0; i < n; i = i + 1) {
+    int x = i % 113;
+    int value = 0;
+    for (int c = 5; c > 0; c = c - 1) {
+      value = (value * x + c * c) % 65521;
+    }
+    total = (total + value) % 65521;
+  }
+  return total;
+}
+
+int main() { return workload(1000); }

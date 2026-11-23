@@ -30,6 +30,9 @@ using optilearn::TokenKind;
 "if"                 { return lexer.token(TokenKind::If); }
 "else"               { return lexer.token(TokenKind::Else); }
 "while"              { return lexer.token(TokenKind::While); }
+"for"                { return lexer.token(TokenKind::For); }
+"break"              { return lexer.token(TokenKind::Break); }
+"continue"           { return lexer.token(TokenKind::Continue); }
 "return"             { return lexer.token(TokenKind::Return); }
 [A-Za-z_][A-Za-z_0-9]* { return lexer.token(TokenKind::Name, yytext); }
 [0-9]+               { return lexer.integer(yytext); }

@@ -70,6 +70,16 @@ class DriverContract(unittest.TestCase):
             ("int main() { return (2147483647 + 1) == -2147483648; }", 1),
             ("int divide(int n, int d) { return n / d; } "
              "int main() { return divide(-7, 3); }", -2),
+            ("int main() { int sum = 0; int i = 99; "
+             "for (int i = 0; i < 5; i = i + 1) { "
+             "  if (i == 1) continue; "
+             "  int j = 0; while (j < 6) { "
+             "    j = j + 1; if (j == 2) continue; if (j == 4) break; sum = sum + i + j; "
+             "  } if (i == 3) break; "
+             "} return sum + i; }", 121),
+            ("int main() { int i = 0; for (; ; i = i + 1) { if (i == 4) break; } "
+             "for (i = 0; i < 6; ) { i = i + 2; continue; } return i; }", 6),
+            ("int main() { while (1) { for (;;) { break; } return 41; } return 0; }", 41),
         ]
         for pipeline in ("O1", "O2", "O3"):
             for source, semantic_result in examples:
@@ -104,6 +114,10 @@ class DriverContract(unittest.TestCase):
             ("int main() {\n return missing; }", "undeclared variable"),
             ("int main() {\n return 1 / (4 - 4); }", "division or remainder by zero"),
             ("int main() { int x = 1; }", "does not return on every path"),
+            ("int main() { break; return 0; }", "break must be inside a loop"),
+            ("int main() { if (1) continue; return 0; }", "continue must be inside a loop"),
+            ("int main() { for (int i = 0; i < 1; i = i+1) {} return i; }", "undeclared variable"),
+            ("int main() { for (; 1; int x = 1) break; return 0; }", "syntax error"),
         ]:
             with self.subTest(source=source):
                 self.source.write_text(source)
@@ -160,7 +174,7 @@ class DriverContract(unittest.TestCase):
         model["parameters"]["coefficients"][len(FEATURES)] = -1.0
         model["model_version"] = digest_bytes(canonical(model))
         path = self.directory / "model with spaces.json"
-        path.write_text(json.dumps(model))
+        path.write_bytes(canonical(model) + b"\n")
         return path, model["model_version"]
 
     def report(self, result):
@@ -177,9 +191,31 @@ class DriverContract(unittest.TestCase):
         report = self.report(observed)
         self.assertEqual(report["pipeline"], "O1")
         self.assertEqual(report["model_version"], version)
+        self.assertEqual(report["selector_backend"], "native")
         self.assertGreaterEqual(report["selector_ns"], report["inference_ns"])
         self.assertGreater(report["inference_ns"], 0)
         self.assertIsNone(report["fallback_reason"])
+
+        reference = self.report(self.run_driver(
+            "compile", self.source, "--ml-guided", "--model", model,
+            "--selector", ROOT / "ml/selector.py", "--report",
+        ))
+        self.assertEqual(reference["selector_backend"], "python")
+        self.assertEqual(reference["pipeline"], report["pipeline"])
+        self.assertAlmostEqual(reference["predicted_runtime_ns"], report["predicted_runtime_ns"])
+
+        no_python = self.report(self.run_driver(
+            "compile", self.source, "--ml-guided", "--model", model, "--report",
+            env=dict(os.environ, PATH=""),
+        ))
+        self.assertEqual(no_python["selector_backend"], "native")
+        self.assertEqual(no_python["pipeline"], "O1")
+
+        model.write_text(json.dumps(json.loads(model.read_text()), indent=2))
+        reformatted = self.report(self.run_driver("compile", self.source, "--ml-guided",
+                                                  "--model", model, "--report"))
+        self.assertEqual(reformatted["selector_backend"], "python")
+        self.assertEqual(reformatted["pipeline"], "O1")
         self.assertEqual(subprocess.run([self.output], timeout=5, check=False).returncode, 42)
 
         baseline = self.report(self.run_driver("compile", self.source, "--report",
@@ -209,6 +245,7 @@ class DriverContract(unittest.TestCase):
             {"selected_pipeline": "O0"}, {"predicted_runtime_ns": 0},
             {"feature_schema_version": 2}, {"candidates": ["O1", "O2"]},
             {"model_version": "unknown"}, {"inference_time_ns": -1},
+            {"schema_version": 1.0}, {"inference_time_ns": 9.223372036854776e18},
         ]
         scripts = [
             ("print('not JSON')", "invalid selector response"),
@@ -235,6 +272,27 @@ class DriverContract(unittest.TestCase):
                                   "--model", self.directory / "absent.json", "--report")
         self.assertEqual(self.report(missing)["fallback_reason"], "model file is missing")
 
+    def test_native_selector_rejects_bad_schema_and_predictions(self):
+        self.source.write_text("int main() { return 42; }")
+        model_path, _ = self.model_file()
+        trained = json.loads(model_path.read_text())
+        del trained["model_version"]
+        for change, reason in (
+            ({"schema_version": 1.0}, "invalid or incompatible model"),
+            ({"parameters": trained["parameters"] | {"intercept": 10000.0}},
+             "invalid predicted runtime"),
+        ):
+            with self.subTest(reason=reason):
+                model = trained | change
+                model["model_version"] = digest_bytes(canonical(model))
+                model_path.write_bytes(canonical(model) + b"\n")
+                result = self.run_driver("compile", self.source, "--ml-guided", "--model",
+                                         model_path, "--report", env=dict(os.environ, PATH=""))
+                observed = self.report(result)
+                self.assertEqual(observed["pipeline"], "O2")
+                self.assertEqual(observed["selector_backend"], "native")
+                self.assertEqual(observed["fallback_reason"], reason)
+
     def test_ml_unavailable_python_or_temp_directory_uses_baseline(self):
         self.source.write_text("int main() { return 42; }")
         model, _ = self.model_file()
@@ -244,7 +302,7 @@ class DriverContract(unittest.TestCase):
         ):
             with self.subTest(expected=expected):
                 result = self.run_driver("compile", self.source, "--ml-guided", "--model", model,
-                                         "--report", env=env)
+                                         "--selector", ROOT / "ml/selector.py", "--report", env=env)
                 observed = self.report(result)
                 self.assertEqual(observed["pipeline"], "O2")
                 self.assertEqual(observed["fallback_reason"], expected)

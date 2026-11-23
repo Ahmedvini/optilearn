@@ -54,11 +54,7 @@ llvm::Expected<llvm::StringMap<std::string>> loadPipelines(llvm::StringRef path)
 }
 
 llvm::json::Object extractFeatures(const llvm::Module &verifiedModule) {
-  const std::array<llvm::StringLiteral, 12> names = {
-      "functions", "basic_blocks", "instructions", "branches", "int_add", "int_sub",
-      "int_mul",   "signed_div",   "signed_rem",   "loads",    "stores",  "phis",
-  };
-  std::array<std::int64_t, names.size()> counts{};
+  std::array<std::int64_t, featureNames.size()> counts{};
   for (const auto &function : verifiedModule) {
     if (function.isDeclaration()) {
       continue;
@@ -101,8 +97,8 @@ llvm::json::Object extractFeatures(const llvm::Module &verifiedModule) {
     }
   }
   llvm::json::Object features;
-  for (std::size_t index = 0; index < names.size(); ++index) {
-    features[names[index]] = counts[index];
+  for (std::size_t index = 0; index < featureNames.size(); ++index) {
+    features[featureNames[index]] = counts[index];
   }
   return features;
 }

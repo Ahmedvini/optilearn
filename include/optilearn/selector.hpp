@@ -10,8 +10,11 @@ struct Selection {
   std::optional<std::string> fallbackReason;
   std::int64_t selectorNs = 0;
   std::int64_t inferenceNs = 0;
+  llvm::StringRef backend{};
+  std::optional<double> predictedRuntimeNs = std::nullopt;
 };
 
-Selection selectPipeline(llvm::StringRef script, llvm::StringRef model, llvm::json::Object request);
+Selection selectPipeline(llvm::StringRef model, llvm::json::Object request,
+                         std::optional<llvm::StringRef> script);
 
 } // namespace optilearn

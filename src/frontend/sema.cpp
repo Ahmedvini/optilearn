@@ -217,9 +217,45 @@ private:
     return thenReturns && elseReturns;
   }
 
+  void loopBody(Stmt &statement) {
+    ++loopDepth_;
+    scoped(statement);
+    --loopDepth_;
+  }
+
   bool check(While &node, Stmt &) {
     expression(*node.condition);
-    scoped(*node.body);
+    loopBody(*node.body);
+    return false;
+  }
+
+  bool check(For &node, Stmt &) {
+    scopes_.enter();
+    if (node.initializer) {
+      checkStatement(*node.initializer);
+    }
+    if (node.condition) {
+      expression(*node.condition);
+    }
+    if (node.step) {
+      checkStatement(*node.step);
+    }
+    loopBody(*node.body);
+    scopes_.leave();
+    return false;
+  }
+
+  bool check(Break &, Stmt &statement) {
+    if (loopDepth_ == 0) {
+      error(statement.range, "break must be inside a loop");
+    }
+    return false;
+  }
+
+  bool check(Continue &, Stmt &statement) {
+    if (loopDepth_ == 0) {
+      error(statement.range, "continue must be inside a loop");
+    }
     return false;
   }
 
@@ -230,6 +266,7 @@ private:
 
   std::vector<Diagnostic> &diagnostics_;
   Scopes scopes_;
+  unsigned loopDepth_ = 0;
   std::unordered_map<std::string_view, const Function *> functions_;
 };
 

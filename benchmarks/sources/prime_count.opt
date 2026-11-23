@@ -1,0 +1,19 @@
+int workload(int n) {
+  int count = 0;
+  for (int x = 2; x <= n; x = x + 1) {
+    if (x > 2) {
+      if (x % 2 == 0) continue;
+    }
+    int prime = 1;
+    for (int d = 3; d * d <= x; d = d + 2) {
+      if (x % d == 0) {
+        prime = 0;
+        break;
+      }
+    }
+    count = count + prime;
+  }
+  return count;
+}
+
+int main() { return workload(1000); }
