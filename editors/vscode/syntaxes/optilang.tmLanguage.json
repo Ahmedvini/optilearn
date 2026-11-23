@@ -1,0 +1,35 @@
+{
+  "scopeName": "source.optilang",
+  "name": "OptiLang",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.optilang",
+      "match": "//.*$"
+    },
+    {
+      "name": "comment.block.optilang",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    {
+      "name": "storage.type.optilang",
+      "match": "\\bint\\b"
+    },
+    {
+      "name": "keyword.control.optilang",
+      "match": "\\b(?:if|else|while|for|break|continue|return)\\b"
+    },
+    {
+      "name": "support.function.optilang",
+      "match": "\\b(?:read_int|print_int)\\b(?=\\s*\\()"
+    },
+    {
+      "name": "constant.numeric.integer.optilang",
+      "match": "\\b[0-9]+\\b"
+    },
+    {
+      "name": "keyword.operator.optilang",
+      "match": "==|!=|<=|>=|[=+*/%<>-]"
+    }
+  ]
+}

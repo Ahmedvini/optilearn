@@ -28,6 +28,11 @@ build/dev/optilearn features benchmarks/sources/sum.opt
 `--emit-ir PATH` or `--emit-exe PATH`. Use `--report` for pipeline and timing
 metadata on stderr.
 
+`optilearn check SOURCE` runs just the frontend and prints source errors.
+Use `optilearn check --format json -` to check source from stdin and read a
+versioned diagnostics object. Editor setup and packaging instructions are in
+the [OptiLearn VS Code extension guide](editors/vscode/README.md).
+
 ## Install or package on Linux
 
 ```bash

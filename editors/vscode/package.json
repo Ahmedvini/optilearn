@@ -1,0 +1,99 @@
+{
+  "name": "optilearn",
+  "displayName": "OptiLearn",
+  "description": "OptiLang editing, compiler diagnostics, build and run, and LLVM pipeline reports.",
+  "version": "0.1.0",
+  "publisher": "ahmedvini",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "scripts": {
+    "package": "npx --yes @vscode/vsce@4.1.1 package --no-dependencies"
+  },
+  "categories": ["Programming Languages"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ahmedvini/optilearn.git",
+    "directory": "editors/vscode"
+  },
+  "main": "./extension.js",
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "OptiLang editing works in Restricted Mode. Compiler commands and live checking run in trusted workspaces.",
+      "restrictedConfigurations": ["optilearn.compilerPath", "optilearn.modelPath"]
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "optilang",
+        "aliases": ["OptiLang", "optilang"],
+        "extensions": [".opt"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "optilang",
+        "scopeName": "source.optilang",
+        "path": "./syntaxes/optilang.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "optilang",
+        "path": "./snippets/optilang.json"
+      }
+    ],
+    "commands": [
+      { "command": "optilearn.build", "title": "Build", "category": "OptiLearn" },
+      { "command": "optilearn.run", "title": "Build and Run", "category": "OptiLearn", "icon": "$(play)" },
+      { "command": "optilearn.showIR", "title": "Show LLVM IR", "category": "OptiLearn" },
+      { "command": "optilearn.explainPipeline", "title": "Explain Pipeline Choice", "category": "OptiLearn" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "optilearn.run", "when": "editorLangId == optilang && isWorkspaceTrusted", "group": "navigation" }
+      ],
+      "commandPalette": [
+        { "command": "optilearn.build", "when": "editorLangId == optilang && isWorkspaceTrusted" },
+        { "command": "optilearn.run", "when": "editorLangId == optilang && isWorkspaceTrusted" },
+        { "command": "optilearn.showIR", "when": "editorLangId == optilang && isWorkspaceTrusted" },
+        { "command": "optilearn.explainPipeline", "when": "editorLangId == optilang && isWorkspaceTrusted" }
+      ]
+    },
+    "configuration": {
+      "title": "OptiLearn",
+      "properties": {
+        "optilearn.compilerPath": {
+          "type": "string",
+          "default": "optilearn",
+          "scope": "machine-overridable",
+          "description": "Path to the OptiLearn executable or its name on PATH. Relative paths resolve from the workspace folder."
+        },
+        "optilearn.liveDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Check unsaved OptiLang documents for compiler errors."
+        },
+        "optilearn.pipeline": {
+          "type": "string",
+          "enum": ["O1", "O2", "O3", "ML"],
+          "default": "O2",
+          "scope": "resource",
+          "description": "Optimization pipeline for builds, LLVM IR and pipeline reports."
+        },
+        "optilearn.modelPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Optional Ridge model file for the ML pipeline. Relative paths resolve from the workspace folder."
+        }
+      }
+    }
+  }
+}
