@@ -56,6 +56,45 @@ class DriverContract(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("regular file", result.stderr)
 
+    def test_check_reports_ranges_for_file_and_stdin(self):
+        source = "int main() {\r\n\treturn missing;\r\n}"
+        self.source.write_bytes(source.encode())
+        expected = {
+            "schema_version": 1, "diagnostics": [{
+                "severity": "error", "message": "undeclared variable 'missing'",
+                "range": {
+                    "start": {"line": 2, "column": 9, "offset": source.index("missing")},
+                    "end": {"line": 2, "column": 16, "offset": source.index("missing") + 7},
+                },
+            }],
+        }
+        from_file = self.run_driver("check", self.source, "--format", "json")
+        from_stdin = subprocess.run(
+            [DRIVER, "check", "--format", "json", "-"], input=source,
+            capture_output=True, text=True, cwd=self.directory, timeout=10,
+        )
+        for result in (from_file, from_stdin):
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(json.loads(result.stdout), expected)
+        text_result = self.run_driver("check", self.source)
+        self.assertEqual(text_result.returncode, 1)
+        self.assertIn(f"{self.source}:2:9: error: undeclared variable", text_result.stderr)
+        self.assertEqual(text_result.stdout, "")
+
+    def test_check_validates_without_backend(self):
+        self.source.write_text("int main() { int a[2]; a[1] = read_int(); return a[1]; }")
+        result = self.run_driver(
+            "check", self.source, "--format", "json", env=dict(os.environ, PATH=""),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"schema_version": 1, "diagnostics": []})
+        for args in [(), ("--format",), ("--format", "xml", "-"),
+                     ("-", "--emit-exe", "out"), ("-", self.source)]:
+            result = self.run_driver("check", *args)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("invalid arguments", result.stderr)
+
     def test_emit_deterministic_ir(self):
         self.source.write_text("int main() { return 42; }\n")
         first = self.run_driver("compile", self.source)

@@ -62,5 +62,8 @@ with TemporaryDirectory() as temporary:
 
     config_path = assets / "config/pipelines.json"
     config_path.rename(config_path.with_suffix(".disabled"))
+    result = run(compiler, "check", source, "--format", "json", cwd=base)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {"schema_version": 1, "diagnostics": []}, result
     result = run(compiler, "compile", source, cwd=base)
     assert result.returncode != 0 and str(config_path) in result.stderr, result

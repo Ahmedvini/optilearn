@@ -22,6 +22,7 @@ namespace {
 
 constexpr std::string_view help =
     "Usage: optilearn --help | --version\n"
+    "       optilearn check [--format text|json] SOURCE|-\n"
     "       optilearn features SOURCE\n"
     "       optilearn compile SOURCE [--pipeline O1|O2|O3] [--config PATH]\n"
     "                         [--emit-ir PATH | --emit-exe PATH] [--report]\n"
@@ -63,9 +64,35 @@ struct Options {
   bool mlGuided = false;
   bool report = false;
   bool featuresOnly = false;
+  bool checkOnly = false;
+  bool jsonDiagnostics = false;
 };
 
+bool parseCheckOptions(int argc, char **argv, Options &options) {
+  options.checkOnly = true;
+  bool seenFormat = false;
+  for (int index = 2; index < argc; ++index) {
+    const llvm::StringRef arg(argv[index]);
+    if (arg == "--format" && !seenFormat && index + 1 < argc) {
+      const llvm::StringRef format(argv[++index]);
+      if (format != "text" && format != "json") {
+        return false;
+      }
+      options.jsonDiagnostics = format == "json";
+      seenFormat = true;
+    } else if (!arg.empty() && !arg.starts_with("--") && options.source.empty()) {
+      options.source = arg.str();
+    } else {
+      return false;
+    }
+  }
+  return !options.source.empty();
+}
+
 bool parseOptions(int argc, char **argv, Options &options) {
+  if (argc >= 2 && std::string_view(argv[1]) == "check") {
+    return parseCheckOptions(argc, argv, options);
+  }
   if (argc == 3 && std::string_view(argv[1]) == "features") {
     options.source = argv[2];
     options.featuresOnly = true;
@@ -212,25 +239,60 @@ std::int64_t elapsed(Clock::time_point start) {
   return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
 }
 
-int compile(const Options &options) {
+llvm::json::Object jsonPosition(const optilearn::SourcePosition &position) {
+  return llvm::json::Object{
+      {"line", position.line}, {"column", position.column}, {"offset", position.offset}};
+}
+
+void writeDiagnostics(const Options &options,
+                      const std::vector<optilearn::Diagnostic> &diagnostics) {
+  if (options.jsonDiagnostics) {
+    llvm::json::Array entries;
+    for (const auto &diagnostic : diagnostics) {
+      entries.emplace_back(llvm::json::Object{
+          {"severity", "error"},
+          {"message", diagnostic.message},
+          {"range", llvm::json::Object{{"start", jsonPosition(diagnostic.range.begin)},
+                                       {"end", jsonPosition(diagnostic.range.end)}}},
+      });
+    }
+    llvm::outs() << llvm::json::Value(llvm::json::Object{{"schema_version", 1},
+                                                         {"diagnostics", std::move(entries)}})
+                 << '\n';
+    return;
+  }
+  const llvm::StringRef source(options.source);
+  const auto name = options.checkOnly && source == "-" ? llvm::StringRef("<stdin>") : source;
+  for (const auto &diagnostic : diagnostics) {
+    llvm::errs() << name << ':' << diagnostic.range.begin.line << ':'
+                 << diagnostic.range.begin.column << ": error: " << diagnostic.message << '\n';
+  }
+}
+
+int run(const Options &options) {
   const auto compileStart = Clock::now();
+  const bool fromStdin = options.checkOnly && options.source == "-";
   std::error_code error;
-  if (!std::filesystem::is_regular_file(options.source, error)) {
+  if (!fromStdin && !std::filesystem::is_regular_file(options.source, error)) {
     return fail("source is not a regular file: " + options.source);
   }
-  const auto source = llvm::MemoryBuffer::getFile(options.source);
+  const auto source =
+      fromStdin ? llvm::MemoryBuffer::getSTDIN() : llvm::MemoryBuffer::getFile(options.source);
   if (!source) {
     return fail("cannot read source: " + source.getError().message());
   }
   optilearn::Program program;
   std::vector<optilearn::Diagnostic> diagnostics;
-  if (!optilearn::parse((*source)->getBuffer(), program, diagnostics) ||
-      !optilearn::analyze(program, diagnostics)) {
-    for (const auto &diagnostic : diagnostics) {
-      llvm::errs() << options.source << ':' << diagnostic.range.begin.line << ':'
-                   << diagnostic.range.begin.column << ": error: " << diagnostic.message << '\n';
-    }
+  const bool valid = optilearn::parse((*source)->getBuffer(), program, diagnostics) &&
+                     optilearn::analyze(program, diagnostics);
+  if (!valid || options.checkOnly) {
+    writeDiagnostics(options, diagnostics);
+  }
+  if (!valid) {
     return 1;
+  }
+  if (options.checkOnly) {
+    return 0;
   }
 
   llvm::LLVMContext context;
@@ -341,7 +403,7 @@ int main(int argc, char **argv) {
     return 2;
   }
   try {
-    return compile(options);
+    return run(options);
   } catch (const std::exception &error) {
     return fail(error.what());
   }

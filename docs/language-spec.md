@@ -88,3 +88,16 @@ The compiler reports errors as `file:line:column: error: message` and exits
 nonzero. Executables communicate the low eight bits of the return value as a
 POSIX process status. For example, the sum benchmark returns 5050 and exits with
 status 186. Use `print_int` to display a full-width result.
+
+## Check source without building
+
+`optilearn check SOURCE` parses and analyzes a file. Use `-` as the source
+to read stdin. Checks exit with status 0 for valid code, 1 for errors, and 2
+for invalid command arguments.
+
+With `--format json`, successful source reads produce an object on stdout with
+`schema_version` set to 1 and a `diagnostics` array. Each entry contains a
+`severity`, a `message`, and a `range` with inclusive `start` and exclusive
+`end` positions. Each position has a one-based `line` and byte `column`, and a
+zero-based byte `offset`. Valid input produces an empty diagnostics array.
+Input and usage failures are written to stderr.

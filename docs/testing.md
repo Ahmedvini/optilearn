@@ -13,10 +13,14 @@ Run `./scripts/build.sh` and `./scripts/run_tests.sh` after installing the
   recursion, loop control and scope, integer wraparound and division traps,
   signed integer I/O, and array bounds. It checks feature counts, the pipeline
   allowlist, native and Python prediction agreement, and the 5% decision rule.
+  It checks the frontend-only command with both file and stdin input and
+  verifies JSON diagnostic positions.
   It also covers invalid CLI options, atomic output and O2 fallback on selector
   failure.
 - `install_contract` stages and relocates an install, then checks the pipeline
   configuration, I/O runtime and Python compatibility selector from that install.
+  It verifies that the frontend-only command runs when the pipeline
+  configuration is absent.
 - Pytest checks dataset contracts, group split checks, input failures, timing
   aggregation and GitHub roadmap tooling.
 
