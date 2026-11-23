@@ -16,10 +16,11 @@ program      = function+ ;
 function     = "int" identifier "(" [parameters] ")" block ;
 parameters   = "int" identifier { "," "int" identifier } ;
 block        = "{" { statement } "}" ;
-statement    = block | declaration ";" | assignment ";" | if | while | for
+statement    = block | declaration ";" | assignment ";" | call ";" | if | while | for
              | "break" ";" | "continue" ";" | return ;
-declaration  = "int" identifier "=" expression ;
-assignment   = identifier "=" expression ;
+declaration  = "int" identifier ( "=" expression | "[" integer "]" ) ;
+assignment   = lvalue "=" expression ;
+lvalue       = identifier [ "[" expression "]" ] ;
 if           = "if" "(" expression ")" statement [ "else" statement ] ;
 while        = "while" "(" expression ")" statement ;
 for          = "for" "(" [declaration | assignment] ";" [expression]
@@ -31,7 +32,7 @@ ordering     = addition { ("<" | "<=" | ">" | ">=") addition } ;
 addition     = product { ("+" | "-") product } ;
 product      = unary { ("*" | "/" | "%") unary } ;
 unary        = ("+" | "-") unary | primary ;
-primary      = integer | identifier | call | "(" expression ")" ;
+primary      = integer | lvalue | call | "(" expression ")" ;
 call         = identifier "(" [expression { "," expression }] ")" ;
 ```
 
@@ -63,11 +64,27 @@ the loop. `break` exits the innermost loop. `continue` jumps to the increment
 of a `for` loop or to the test of a `while` loop. Either statement outside a
 loop is an error.
 
-Globals, arrays, pointers, floating point, I/O, strings, structs, casts, logical
-operators, uninitialized declarations, external declarations and expression
-statements are deferred.
+Local arrays have a fixed length given by a decimal integer literal between 1
+and 2147483647. They use stack storage and start with all elements set to zero
+each time the declaration executes. Array elements are signed integers with
+indices from zero through length minus one. An array name requires an index.
+Assignment evaluates and checks the index before evaluating the value to store.
+The compiler diagnoses constant out-of-bounds indices and emits a runtime trap
+for dynamic out-of-bounds indices.
+
+The built-in `read_int()` consumes a whitespace-delimited signed decimal
+integer from stdin. It supports a leading plus or minus and exits with an error
+for missing, malformed or out-of-range input. `print_int(value)` writes the
+integer followed by a newline to stdout and returns the value. Calls may appear
+as statements. A function defined in the source takes precedence over a
+built-in with the same name. The driver links the I/O runtime when emitting an
+executable that uses either built-in. To link emitted IR directly with
+`clang-18`, add the installed `liboptilearn-runtime.a` to the link command.
+
+Globals, pointers, array parameters, floating point, strings, structs, casts,
+logical operators, uninitialized scalars and external declarations are deferred.
 
 The compiler reports errors as `file:line:column: error: message` and exits
-nonzero. Executables have no stdout and communicate the low eight bits of the
-return value as a POSIX process status. For example, the sum benchmark returns
-5050 and exits with status 186.
+nonzero. Executables communicate the low eight bits of the return value as a
+POSIX process status. For example, the sum benchmark returns 5050 and exits with
+status 186. Use `print_int` to display a full-width result.

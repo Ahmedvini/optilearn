@@ -285,6 +285,14 @@ int compile(const Options &options) {
   }
   const auto status = emit(*module, options);
   if (status == 0 && options.report) {
+    llvm::json::Value predictions(nullptr);
+    if (selection.predictions) {
+      llvm::json::Object comparison;
+      for (std::size_t index = 0; index < optilearn::candidateIds.size(); ++index) {
+        comparison[optilearn::candidateIds[index]] = (*selection.predictions)[index];
+      }
+      predictions = std::move(comparison);
+    }
     llvm::errs()
         << "optilearn-report "
         << llvm::json::Value(llvm::json::Object{
@@ -299,6 +307,13 @@ int compile(const Options &options) {
                {"predicted_runtime_ns", selection.predictedRuntimeNs
                                             ? llvm::json::Value(*selection.predictedRuntimeNs)
                                             : llvm::json::Value(nullptr)},
+               {"predictions_ns", std::move(predictions)},
+               {"predicted_gain_pct", selection.predictedGainPct
+                                          ? llvm::json::Value(*selection.predictedGainPct)
+                                          : llvm::json::Value(nullptr)},
+               {"decision_reason", selection.decisionReason.empty()
+                                       ? llvm::json::Value(nullptr)
+                                       : llvm::json::Value(selection.decisionReason)},
                {"model_version",
                 selection.modelVersion ? llvm::json::Value(*selection.modelVersion) : nullptr},
                {"fallback_reason",

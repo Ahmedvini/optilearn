@@ -15,7 +15,7 @@ from ml.contracts import (
     CANDIDATES, FEATURES, FEATURE_SCHEMA, SCHEMA, canonical, digest_bytes, digest_file,
     is_digest, is_int, is_number, read_json, require, validate_features, write_json,
 )
-from ml.model import predictions, validate_model, vector
+from ml.model import choose_pipeline, predictions, validate_model, vector
 
 ALPHAS = (0.1, 1.0, 10.0, 100.0)
 
@@ -73,7 +73,7 @@ def tuning_regret(model, validation):
     results = []
     for candidates in validation.values():
         prediction = predictions(model, candidates[CANDIDATES[0]]["features"])
-        choice = min(CANDIDATES, key=prediction.__getitem__)
+        choice = choose_pipeline(prediction)
         runtimes = {key: value["runtime_median_ns"] for key, value in candidates.items()}
         results.append(runtimes[choice] / min(runtimes.values()) - 1.0)
     return statistics.fmean(results)

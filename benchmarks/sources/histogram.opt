@@ -1,0 +1,14 @@
+int workload(int n) {
+  int buckets[64];
+  int state = 37;
+  for (int i = 0; i < n; i = i + 1) {
+    state = (state * 73 + 19) % 4093;
+    int bucket = state % 64;
+    buckets[bucket] = buckets[bucket] + 1;
+  }
+  int sum = 0;
+  for (int i = 0; i < 64; i = i + 1) sum = sum + (i + 1) * buckets[i];
+  return sum;
+}
+
+int main() { return workload(120000); }

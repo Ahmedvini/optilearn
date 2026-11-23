@@ -1,6 +1,8 @@
 """Independent integer references for the finite benchmark inputs."""
 
-from itertools import groupby
+from bisect import bisect_left
+from collections import Counter, deque
+from itertools import accumulate, groupby
 from math import gcd, isqrt
 
 
@@ -130,6 +132,90 @@ def run_length(n):
     return sum(sum(1 for _ in run)**2 for _, run in groupby(values))
 
 
+def array_reverse(n):
+    state = n % 509
+    total = 0
+    for sweep in range(200):
+        values = []
+        for i in range(n):
+            state = (state * 31 + i + sweep) % 509
+            values.append(state)
+        total += sum((1 + 17 * i % 13) * x for i, x in enumerate(values[::-17]))
+    return total
+
+
+def histogram(n):
+    state = 37
+    counts = Counter()
+    for _ in range(n):
+        state = (state * 73 + 19) % 4093
+        counts[state % 64] += 1
+    return sum((bucket + 1) * count for bucket, count in counts.items())
+
+
+def prefix_sum(n):
+    total = 0
+    for sweep in range(250):
+        prefix = list(accumulate(((7 * i + 3 * sweep) % 113 for i in range(n)), initial=0))
+        total += sum((prefix[i + 16] - prefix[i]) % 17 for i in range(0, n - 15, 7))
+    return total
+
+
+def binary_search(n):
+    values = [i * 3 + i // 7 for i in range(2048)]
+    seed = 109
+    total = 0
+    for _ in range(n):
+        seed = (seed * 19 + 5) % 8191
+        total += bisect_left(values, seed)
+    return total % 1000003
+
+
+def rotate_window(n):
+    window = deque([0] * 127, maxlen=127)
+    total = 0
+    state = 401
+    for _ in range(n):
+        state = (state * 53 + 17) % 4093
+        window.append(state)
+        total += sum(window) > 260000
+    return total
+
+
+def selection_sort(n):
+    state = n % 4093
+    values = []
+    for _ in range(n):
+        state = (state * 896 + 37) % 4093
+        values.append(state)
+    return sum((1 + 7 * i % 17) * x for i, x in enumerate(sorted(values)[::7]))
+
+
+def linear_probe(n):
+    seed = n % 1021
+    distinct = 0
+    for start in range(0, n, 800):
+        keys = set()
+        for _ in range(min(800, n - start)):
+            seed = (seed * 73 + 41) % 1021
+            keys.add(seed % 383 + 1)
+        distinct += len(keys)
+    return n - distinct
+
+
+def edit_distance(n):
+    left = [(7 * i + n) % 13 for i in range(1, n + 1)]
+    right = [(11 * j + 3) % 13 for j in range(1, n + 1)]
+    grid = [list(range(n + 1))]
+    for i, value in enumerate(left, 1):
+        prior = grid[-1]
+        row = [i]
+        for j, match in enumerate(right, 1):
+            row.append(min(prior[j - 1] + (value != match), row[j - 1] + 1, prior[j] + 1))
+        grid.append(row)
+    return grid[-1][-1]
+
+
 REFERENCES = {
     "modular_sum": modular_sum, "rolling_hash": rolling_hash, "collatz": collatz,
     "euclid": euclid, "branch_sum": branch_sum, "fibonacci": fibonacci,
@@ -140,4 +226,8 @@ REFERENCES = {
     "matrix_trace": matrix_trace, "triangle_count": triangle_count,
     "polynomial_scan": polynomial_scan, "inversion_count": inversion_count,
     "run_length": run_length,
+    "array_reverse": array_reverse, "histogram": histogram, "prefix_sum": prefix_sum,
+    "binary_search": binary_search, "rotate_window": rotate_window,
+    "selection_sort": selection_sort, "linear_probe": linear_probe,
+    "edit_distance": edit_distance,
 }

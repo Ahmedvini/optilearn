@@ -1,0 +1,25 @@
+int workload(int n) {
+  int rows[2050];
+  for (int j = 0; j <= n; j = j + 1) rows[j] = j;
+  int previous = 0;
+  int current = 1025;
+  for (int i = 1; i <= n; i = i + 1) {
+    rows[current] = i;
+    for (int j = 1; j <= n; j = j + 1) {
+      int cost = 1;
+      if ((7 * i + n) % 13 == (11 * j + 3) % 13) cost = 0;
+      int best = rows[previous + j - 1] + cost;
+      int insert = rows[current + j - 1] + 1;
+      int erase = rows[previous + j] + 1;
+      if (insert < best) best = insert;
+      if (erase < best) best = erase;
+      rows[current + j] = best;
+    }
+    int swap = current;
+    current = previous;
+    previous = swap;
+  }
+  return rows[previous + n];
+}
+
+int main() { return workload(450); }

@@ -31,6 +31,7 @@ constexpr std::size_t modelLimit = 64 * 1024;
 constexpr std::size_t featureCount = featureNames.size();
 constexpr std::size_t modelDimensions = featureCount + candidateIds.size() * (featureCount + 1);
 using Parameters = std::array<double, modelDimensions>;
+constexpr double minimumGain = 0.05;
 
 std::int64_t elapsed(Clock::time_point start) {
   return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
@@ -79,6 +80,23 @@ bool matchesDigest(llvm::StringRef compact, llvm::StringRef version) {
   hash.update(compact.take_front(offset));
   hash.update(compact.drop_front(offset + member.size()));
   return llvm::toHex(hash.final(), true) == version;
+}
+
+void applyPolicy(Selection &selection, const Predictions &predictions) {
+  const auto baseline = llvm::find(candidateIds, fallbackPipeline) - candidateIds.begin();
+  const auto best = std::min_element(predictions.begin(), predictions.end());
+  const double gain = (predictions[baseline] - *best) / predictions[baseline];
+  const auto fastest = best - predictions.begin();
+  const auto chosen = gain >= minimumGain ? fastest : baseline;
+  selection.pipeline = candidateIds[chosen].str();
+  selection.predictedRuntimeNs = predictions[chosen];
+  selection.predictions = predictions;
+  selection.predictedGainPct = 100.0 * gain;
+  if (chosen != baseline) {
+    selection.decisionReason = "gain_meets_threshold";
+  } else {
+    selection.decisionReason = gain > 0 ? "gain_below_threshold" : "o2_fastest";
+  }
 }
 
 std::optional<Selection> selectNative(llvm::StringRef model, const llvm::json::Object &request) {
@@ -137,8 +155,7 @@ std::optional<Selection> selectNative(llvm::StringRef model, const llvm::json::O
     }
     values[index] = std::log1p(static_cast<double>(*count));
   }
-  double best = std::numeric_limits<double>::infinity();
-  std::size_t chosen = 0;
+  Predictions predictions{};
   for (std::size_t candidate = 0; candidate < candidateIds.size(); ++candidate) {
     Parameters vector{};
     std::copy(values.begin(), values.end(), vector.begin());
@@ -154,13 +171,9 @@ std::optional<Selection> selectNative(llvm::StringRef model, const llvm::json::O
       selection.fallbackReason = "invalid predicted runtime";
       return selection;
     }
-    if (runtime < best) {
-      best = runtime;
-      chosen = candidate;
-    }
+    predictions[candidate] = runtime;
   }
-  selection.pipeline = candidateIds[chosen].str();
-  selection.predictedRuntimeNs = best;
+  applyPolicy(selection, predictions);
   selection.modelVersion = version->str();
   selection.inferenceNs = elapsed(inferenceStart);
   selection.fallbackReason.reset();
@@ -277,7 +290,8 @@ Reply invoke(llvm::StringRef script, llvm::StringRef model, llvm::StringRef requ
 }
 
 bool validateReply(const llvm::json::Object &reply, Selection &selection) {
-  if (reply.size() != 7 || readUnsigned(reply, "schema_version") != 1 ||
+  const auto *comparison = reply.getObject("predictions_ns");
+  if (reply.size() != (comparison ? 8 : 7) || readUnsigned(reply, "schema_version") != 1 ||
       readUnsigned(reply, "feature_schema_version") != featureSchemaVersion ||
       !sameNames(reply.getArray("candidates"), candidateIds)) {
     return false;
@@ -293,10 +307,26 @@ bool validateReply(const llvm::json::Object &reply, Selection &selection) {
       version->find_first_not_of("0123456789abcdef") != llvm::StringRef::npos) {
     return false;
   }
-  selection.pipeline = candidate->str();
+  if (comparison) {
+    Predictions predictions{};
+    if (comparison->size() != candidateIds.size() || comparison->getNumber(*candidate) != runtime) {
+      return false;
+    }
+    for (std::size_t index = 0; index < candidateIds.size(); ++index) {
+      const auto value = comparison->getNumber(candidateIds[index]);
+      if (!value || !std::isfinite(*value) || *value <= 0) {
+        return false;
+      }
+      predictions[index] = *value;
+    }
+    applyPolicy(selection, predictions);
+  } else {
+    selection.pipeline = candidate->str();
+    selection.predictedRuntimeNs = *runtime;
+    selection.decisionReason = "custom_selector";
+  }
   selection.modelVersion = version->str();
   selection.inferenceNs = static_cast<std::int64_t>(*inference);
-  selection.predictedRuntimeNs = *runtime;
   return true;
 }
 

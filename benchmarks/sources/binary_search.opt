@@ -1,0 +1,20 @@
+int workload(int n) {
+  int values[2048];
+  int total = 0;
+  for (int i = 0; i < 2048; i = i + 1) values[i] = 3 * i + i / 7;
+  int seed = 109;
+  for (int query = 0; query < n; query = query + 1) {
+    seed = (seed * 19 + 5) % 8191;
+    int left = 0;
+    int right = 2048;
+    while (left < right) {
+      int mid = left + (right - left) / 2;
+      if (values[mid] < seed) left = mid + 1;
+      else right = mid;
+    }
+    total = (total + left) % 1000003;
+  }
+  return total;
+}
+
+int main() { return workload(24000); }

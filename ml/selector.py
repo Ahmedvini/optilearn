@@ -12,7 +12,7 @@ from ml.contracts import (
     CANDIDATES, FEATURE_SCHEMA, SCHEMA, canonical, is_digest, is_int, parse_json, require,
     require_keys, validate_features,
 )
-from ml.model import predictions, validate_model
+from ml.model import choose_pipeline, predictions, validate_model
 
 REQUEST_LIMIT = 16 * 1024
 MODEL_LIMIT = 64 * 1024
@@ -36,12 +36,12 @@ def select(request, model):
     validate_features(request["features"])
     start = perf_counter_ns()
     values = predictions(model, request["features"])
-    candidate = min(CANDIDATES, key=values.__getitem__)
+    candidate = choose_pipeline(values)
     return {
         "schema_version": SCHEMA, "feature_schema_version": FEATURE_SCHEMA,
         "candidates": CANDIDATES, "selected_pipeline": candidate,
         "predicted_runtime_ns": values[candidate], "inference_time_ns": perf_counter_ns() - start,
-        "model_version": model["model_version"],
+        "model_version": model["model_version"], "predictions_ns": values,
     }
 
 

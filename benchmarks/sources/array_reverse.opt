@@ -1,0 +1,21 @@
+int workload(int n) {
+  int values[4096];
+  int state = n % 509;
+  int sum = 0;
+  for (int round = 0; round < 200; round = round + 1) {
+    for (int i = 0; i < n; i = i + 1) {
+      state = (state * 31 + i + round) % 509;
+      values[i] = state;
+    }
+    for (int i = 0; i < n / 2; i = i + 1) {
+      int j = n - 1 - i;
+      int temp = values[i];
+      values[i] = values[j];
+      values[j] = temp;
+    }
+    for (int i = 0; i < n; i = i + 17) sum = sum + (1 + i % 13) * values[i];
+  }
+  return sum;
+}
+
+int main() { return workload(1500); }
