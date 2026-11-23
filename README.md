@@ -1,9 +1,10 @@
 # OptiLearn
 
 OptiLearn compiles a small C-like language to native executables through LLVM 18.
-OptiLang supports `while`, `for`, `break` and `continue`. The compiler can
-evaluate a trained Ridge model directly in C++ to choose among LLVM's O1, O2
-and O3 pipelines. ML mode falls back to O2 if selection fails.
+OptiLang supports loops, bounds-checked integer arrays and signed integer I/O.
+The compiler evaluates a trained Ridge model directly in C++. It selects O1
+or O3 when the model predicts at least a 5% runtime reduction versus O2. It
+uses O2 for smaller predicted gains or if selection fails.
 
 Read the [language specification](docs/language-spec.md), [project scope](docs/requirements.md),
 and [architecture](docs/architecture.md).
@@ -27,6 +28,34 @@ build/dev/optilearn features benchmarks/sources/sum.opt
 `--emit-ir PATH` or `--emit-exe PATH`. Use `--report` for pipeline and timing
 metadata on stderr.
 
+## Install or package on Linux
+
+```bash
+cmake --preset release
+cmake --build --preset release
+cmake --install build/release --prefix "$PWD/build/install"
+cpack --config build/release/CPackConfig.cmake -B "$PWD/build/packages"
+build/install/bin/optilearn compile benchmarks/sources/sum.opt --emit-exe build/sum
+```
+
+Move the install directory or extract the tarball anywhere on a compatible
+Linux host. Keep the directory layout intact so the compiler can find the
+pipeline configuration, I/O runtime and Python compatibility selector. Native
+executable emission requires `clang-18` on PATH. Pass a trained model with
+`--model PATH` when using ML selection from an install.
+
+This example reads, doubles and prints a signed integer.
+
+```c
+int main() {
+  int values[2];
+  values[0] = read_int();
+  values[1] = values[0] * 2;
+  print_int(values[1]);
+  return 0;
+}
+```
+
 ## Train and use the model
 
 ```bash
@@ -40,10 +69,12 @@ build/dev/optilearn compile benchmarks/sources/sum.opt --ml-guided \
   --model ml/models/model.json --emit-exe build/sum-ml --report
 ```
 
-The [expanded evaluation](docs/expanded-evaluation.md) covers 40 workloads
-across 20 families. Native selector overhead was 0.170 ms median in a paired
-comparison. See the [initial experiment](docs/experiment-protocol.md) and
-[report](docs/report.md) for the original corpus and results.
+The [array benchmark evaluation](docs/array-evaluation.md) covers 56 workloads
+across 28 families and evaluates the 5% policy on five new array families.
+The earlier [expanded evaluation](docs/expanded-evaluation.md) measured
+0.170 ms median native selector overhead. See the
+[initial experiment](docs/experiment-protocol.md) and [report](docs/report.md)
+for the original corpus and results.
 
 Track tasks in the [GitHub issues](https://github.com/Ahmedvini/optilearn/issues)
 and [roadmap](docs/roadmap.md). See [contributing](CONTRIBUTING.md) for review and

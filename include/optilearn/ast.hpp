@@ -28,6 +28,7 @@ enum class Operator {
 struct Binding {
   SourceRange range;
   std::string name;
+  std::optional<std::uint32_t> arraySize = std::nullopt;
 };
 
 struct Function;
@@ -41,10 +42,16 @@ struct Name {
   std::string text;
   const Binding *binding = nullptr;
 };
+struct Index {
+  Name array;
+  ExprPtr index;
+};
+enum class Builtin { None, ReadInt, PrintInt };
 struct Call {
   std::string name;
   std::vector<ExprPtr> arguments;
   const Function *target = nullptr;
+  Builtin builtin = Builtin::None;
 };
 struct Unary {
   Operator op;
@@ -58,7 +65,7 @@ struct Binary {
 
 struct Expr {
   SourceRange range;
-  std::variant<Literal, Name, Call, Unary, Binary> node;
+  std::variant<Literal, Name, Index, Call, Unary, Binary> node;
   std::optional<std::uint32_t> constant;
 };
 
@@ -73,8 +80,11 @@ struct Declaration {
   ExprPtr initializer;
 };
 struct Assignment {
-  Name name;
+  ExprPtr target;
   ExprPtr value;
+};
+struct CallStatement {
+  ExprPtr call;
 };
 struct If {
   ExprPtr condition;
@@ -99,7 +109,9 @@ struct Return {
 
 struct Stmt {
   SourceRange range;
-  std::variant<Block, Declaration, Assignment, If, While, For, Break, Continue, Return> node;
+  std::variant<Block, Declaration, Assignment, CallStatement, If, While, For, Break, Continue,
+               Return>
+      node;
 };
 
 struct Function {

@@ -125,17 +125,44 @@ private:
     }
   }
 
-  void check(Name &node, Expr &expr) { resolve(node, expr.range); }
+  void check(Name &node, Expr &expr) {
+    resolve(node, expr.range);
+    if (node.binding && node.binding->arraySize) {
+      error(expr.range, "array '" + node.text + "' requires an index");
+    }
+  }
+
+  void check(Index &node, Expr &expr) {
+    resolve(node.array, expr.range);
+    expression(*node.index);
+    if (const auto *binding = node.array.binding) {
+      if (!binding->arraySize) {
+        error(expr.range, "cannot index scalar '" + binding->name + "'");
+      } else if (node.index->constant && *node.index->constant >= *binding->arraySize) {
+        error(node.index->range, "array index is out of bounds for '" + binding->name + "'");
+      }
+    }
+  }
 
   void check(Call &node, Expr &expr) {
     const auto target = functions_.find(node.name);
-    if (target == functions_.end()) {
-      error(expr.range, "undeclared function '" + node.name + "'");
-    } else {
+    std::optional<std::size_t> arity;
+    node.target = nullptr;
+    node.builtin = Builtin::None;
+    if (target != functions_.end()) {
       node.target = target->second;
-      if (node.arguments.size() != node.target->parameters.size()) {
-        error(expr.range, "wrong argument count for '" + node.name + "'");
-      }
+      arity = node.target->parameters.size();
+    } else if (node.name == "read_int") {
+      node.builtin = Builtin::ReadInt;
+      arity = 0;
+    } else if (node.name == "print_int") {
+      node.builtin = Builtin::PrintInt;
+      arity = 1;
+    } else {
+      error(expr.range, "undeclared function '" + node.name + "'");
+    }
+    if (arity && node.arguments.size() != *arity) {
+      error(expr.range, "wrong argument count for '" + node.name + "'");
     }
     for (const auto &argument : node.arguments) {
       expression(*argument);
@@ -199,14 +226,23 @@ private:
   bool check(Block &, Stmt &statement) { return scoped(statement); }
 
   bool check(Declaration &node, Stmt &) {
-    expression(*node.initializer);
+    if (node.initializer) {
+      expression(*node.initializer);
+    } else if (*node.binding.arraySize == 0 || *node.binding.arraySize >= minInt) {
+      error(node.binding.range, "array length must be between 1 and 2147483647");
+    }
     declare(node.binding);
     return false;
   }
 
-  bool check(Assignment &node, Stmt &statement) {
-    resolve(node.name, statement.range);
+  bool check(Assignment &node, Stmt &) {
+    expression(*node.target);
     expression(*node.value);
+    return false;
+  }
+
+  bool check(CallStatement &node, Stmt &) {
+    expression(*node.call);
     return false;
   }
 

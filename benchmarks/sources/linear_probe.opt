@@ -1,0 +1,21 @@
+int workload(int n) {
+  int table[512];
+  int seed = n % 1021;
+  int repeated = 0;
+  for (int i = 0; i < n; i = i + 1) {
+    if (i % 800 == 0) {
+      for (int j = 0; j < 512; j = j + 1) table[j] = 0;
+    }
+    seed = (seed * 73 + 41) % 1021;
+    int key = seed % 383 + 1;
+    int pos = (key * 67) % 257;
+    while (table[pos] != 0) {
+      if (table[pos] == key) { repeated = repeated + 1; break; }
+      pos = (pos + 1) % 512;
+    }
+    table[pos] = key;
+  }
+  return repeated;
+}
+
+int main() { return workload(25000); }

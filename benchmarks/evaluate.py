@@ -25,6 +25,9 @@ def metrics(row):
         "linker_ns": row["linker"]["wall_ns"], "selector_ns": report["selector_ns"],
         "inference_ns": report["inference_ns"],
         "selector_backend": report.get("selector_backend"),
+        "decision_reason": report.get("decision_reason"),
+        "predictions_ns": report.get("predictions_ns"),
+        "predicted_gain_pct": report.get("predicted_gain_pct"),
         "compile_and_link_ns": row["compiler"]["wall_ns"] + row["linker"]["wall_ns"],
         "runtime_process_median_ns": statistics.median(
             sample["command"]["wall_ns"] for sample in row["samples"] if not sample["warmup"]

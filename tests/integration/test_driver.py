@@ -85,6 +85,9 @@ class DriverContract(unittest.TestCase):
             ("int main() { int i = 0; for (; ; i = i + 1) { if (i == 4) break; } "
              "for (i = 0; i < 6; ) { i = i + 2; continue; } return i; }", 6),
             ("int main() { while (1) { for (;;) { break; } return 41; } return 0; }", 41),
+            ("int print_int(int n) { return n + 1; } "
+             "int read_int(int n) { return print_int(n); } "
+             "int main() { print_int(5); return read_int(6); }", 7),
         ]
         for pipeline in ("O1", "O2", "O3"):
             for source, semantic_result in examples:
@@ -112,6 +115,56 @@ class DriverContract(unittest.TestCase):
                                               check=False, cwd=self.directory)
                     self.assertIn(-executed.returncode, (signal.SIGILL, signal.SIGTRAP))
 
+    def test_arrays_and_integer_io(self):
+        self.source.write_text(
+            "int main() { int values[3]; values[read_int()] = read_int(); "
+            "print_int(values[0]); print_int(values[1]); print_int(values[2]); "
+            "for (int i = 0; i < 2; i = i + 1) { "
+            "  int values[1]; print_int(values[0]); values[0] = 9; "
+            "} return print_int(read_int()) == 2147483647; }"
+        )
+        for pipeline in CANDIDATES:
+            with self.subTest(pipeline=pipeline):
+                result = self.run_driver(
+                    "compile", self.source, "--pipeline", pipeline, "--emit-exe", self.output,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                executed = subprocess.run(
+                    [self.output], input=" 1\n-2147483648\t+2147483647", text=True,
+                    capture_output=True, timeout=5, cwd=self.directory,
+                )
+                self.assertEqual(executed.returncode, 1, executed.stderr)
+                self.assertEqual(executed.stderr, "")
+                self.assertEqual(executed.stdout, "0\n-2147483648\n0\n0\n0\n2147483647\n")
+                for index in ("-1", "3"):
+                    executed = subprocess.run(
+                        [self.output], input=f"{index} 0 0", text=True, capture_output=True,
+                        timeout=5, cwd=self.directory,
+                    )
+                    self.assertIn(-executed.returncode, (signal.SIGILL, signal.SIGTRAP))
+                for invalid in ("", "-", "3x", "2147483648", "-2147483649", "9" * 40):
+                    executed = subprocess.run(
+                        [self.output], input=invalid, text=True, capture_output=True,
+                        timeout=5, cwd=self.directory,
+                    )
+                    self.assertGreater(executed.returncode, 0)
+                    self.assertIn("optilearn: read_int", executed.stderr)
+
+    def test_dynamic_array_reads_trap(self):
+        self.source.write_text(
+            "int main() { int a[2]; print_int(a[read_int()]); return 0; }"
+        )
+        for pipeline in CANDIDATES:
+            result = self.run_driver(
+                "compile", self.source, "--pipeline", pipeline, "--emit-exe", self.output,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            executed = subprocess.run(
+                [self.output], input="2", text=True, capture_output=True,
+                timeout=5, cwd=self.directory,
+            )
+            self.assertIn(-executed.returncode, (signal.SIGILL, signal.SIGTRAP))
+
     def test_invalid_sources_do_not_publish_output(self):
         for source, expected in [
             ("int main() {\n return @; }", "invalid source byte"),
@@ -123,6 +176,15 @@ class DriverContract(unittest.TestCase):
             ("int main() { if (1) continue; return 0; }", "continue must be inside a loop"),
             ("int main() { for (int i = 0; i < 1; i = i+1) {} return i; }", "undeclared variable"),
             ("int main() { for (; 1; int x = 1) break; return 0; }", "syntax error"),
+            ("int main() { int a[0]; return 0; }", "array length"),
+            ("int main() { int a[2147483648]; return 0; }", "array length"),
+            ("int main() { int a[2]; return a[1 - 2]; }", "array index is out of bounds"),
+            ("int main() { int a[2]; a[2] = 3; return 0; }", "array index is out of bounds"),
+            ("int main() { int a[2]; return a; }", "requires an index"),
+            ("int main() { int a[2]; a = 5; return 0; }", "requires an index"),
+            ("int main() { int x = 3; return x[0]; }", "cannot index scalar"),
+            ("int main() { read_int(1); return 0; }", "wrong argument count"),
+            ("int main() { print_int(); return 0; }", "wrong argument count"),
         ]:
             with self.subTest(source=source):
                 self.source.write_text(source)
@@ -169,14 +231,14 @@ class DriverContract(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("invalid pipeline config", result.stderr)
 
-    def model_file(self):
+    def model_file(self, o1_coefficient=-1.0):
         model = {
             "schema_version": 1, "feature_schema_version": 1,
             "candidates": CANDIDATES, "features": list(FEATURES), "training": {},
             "parameters": {"intercept": 7.0, "coefficients": [0.0] * DIMENSIONS,
                            "means": [0.0] * DIMENSIONS, "scales": [1.0] * DIMENSIONS},
         }
-        model["parameters"]["coefficients"][len(FEATURES)] = -1.0
+        model["parameters"]["coefficients"][len(FEATURES)] = o1_coefficient
         model["model_version"] = digest_bytes(canonical(model))
         path = self.directory / "model with spaces.json"
         path.write_bytes(canonical(model) + b"\n")
@@ -197,6 +259,8 @@ class DriverContract(unittest.TestCase):
         self.assertEqual(report["pipeline"], "O1")
         self.assertEqual(report["model_version"], version)
         self.assertEqual(report["selector_backend"], "native")
+        self.assertEqual(report["decision_reason"], "gain_meets_threshold")
+        self.assertGreater(report["predicted_gain_pct"], 5)
         self.assertGreaterEqual(report["selector_ns"], report["inference_ns"])
         self.assertGreater(report["inference_ns"], 0)
         self.assertIsNone(report["fallback_reason"])
@@ -237,6 +301,28 @@ class DriverContract(unittest.TestCase):
         self.assertIn("undeclared variable", invalid.stderr)
         self.assertFalse(self.output.exists())
 
+    def test_selector_keeps_o2_for_small_and_tied_gains(self):
+        self.source.write_text("int main() { return 42; }")
+        for coefficient, reason in [(0.0, "o2_fastest"), (-0.01, "gain_below_threshold")]:
+            model, _ = self.model_file(coefficient)
+            native, python = [
+                self.report(self.run_driver("compile", self.source, "--ml-guided",
+                                            "--model", model, "--report", *selector))
+                for selector in [(), ("--selector", ROOT / "ml/selector.py")]
+            ]
+            for observed in (native, python):
+                self.assertEqual(observed["pipeline"], "O2")
+                self.assertIsNone(observed["fallback_reason"])
+                self.assertEqual(observed["decision_reason"], reason)
+                values = observed["predictions_ns"]
+                expected = 100 * (values["O2"] - min(values.values())) / values["O2"]
+                self.assertAlmostEqual(observed["predicted_gain_pct"], expected)
+                self.assertLess(expected, 5)
+                self.assertEqual(observed["predicted_runtime_ns"], values["O2"])
+            for candidate in CANDIDATES:
+                self.assertAlmostEqual(native["predictions_ns"][candidate],
+                                       python["predictions_ns"][candidate])
+
     def test_ml_rejects_incompatible_bounded_responses(self):
         self.source.write_text("int main() { return 42; }")
         model, _ = self.model_file()
@@ -251,7 +337,18 @@ class DriverContract(unittest.TestCase):
             {"feature_schema_version": 2}, {"candidates": ["O1", "O2"]},
             {"model_version": "unknown"}, {"inference_time_ns": -1},
             {"schema_version": 1.0}, {"inference_time_ns": 9.223372036854776e18},
+            {"predictions_ns": {"O1": 1.0, "O2": 2.0}},
+            {"predictions_ns": {"O1": 2.0, "O2": 2.0, "O3": 3.0}},
+            {"predictions_ns": {"O1": 1.0, "O2": 0.0, "O3": 3.0}},
         ]
+        substitute.write_text(f"print({json.dumps(valid_response)!r})")
+        legacy = self.report(self.run_driver(
+            "compile", self.source, "--ml-guided", "--model", model,
+            "--selector", substitute, "--report",
+        ))
+        self.assertEqual(legacy["pipeline"], "O1")
+        self.assertEqual(legacy["decision_reason"], "custom_selector")
+        self.assertIsNone(legacy["predictions_ns"])
         scripts = [
             ("print('not JSON')", "invalid selector response"),
             ("print('x' * 20000)", "selector response exceeds 16 KiB"),

@@ -1,4 +1,5 @@
 #include "optilearn/codegen.hpp"
+#include "optilearn/runtime.hpp"
 
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Intrinsics.h"
@@ -45,7 +46,11 @@ private:
   llvm::AllocaInst *allocate(const Binding &binding) {
     auto &entry = builder_.GetInsertBlock()->getParent()->getEntryBlock();
     llvm::IRBuilder<> allocator(&entry, entry.begin());
-    auto *slot = allocator.CreateAlloca(builder_.getInt32Ty(), nullptr, binding.name + ".addr");
+    llvm::Type *type = builder_.getInt32Ty();
+    if (binding.arraySize) {
+      type = llvm::ArrayType::get(type, *binding.arraySize);
+    }
+    auto *slot = allocator.CreateAlloca(type, nullptr, binding.name + ".addr");
     slots_.emplace(&binding, slot);
     return slot;
   }
@@ -68,12 +73,35 @@ private:
     return builder_.CreateLoad(builder_.getInt32Ty(), slots_.at(node.binding), node.text);
   }
 
+  llvm::Value *address(const Index &node) {
+    auto *index = value(*node.index);
+    const auto &binding = *node.array.binding;
+    if (!node.index->constant) {
+      auto *invalid = builder_.CreateICmpUGE(index, builder_.getInt32(*binding.arraySize));
+      guard(invalid, "index");
+    }
+    auto *slot = slots_.at(&binding);
+    return builder_.CreateInBoundsGEP(slot->getAllocatedType(), slot, {builder_.getInt32(0), index},
+                                      binding.name + ".element");
+  }
+
+  llvm::Value *lower(const Index &node) {
+    return builder_.CreateLoad(builder_.getInt32Ty(), address(node));
+  }
+
   llvm::Value *lower(const Call &node) {
     std::vector<llvm::Value *> arguments;
     for (const auto &argument : node.arguments) {
       arguments.push_back(value(*argument));
     }
-    return builder_.CreateCall(functions_.at(node.target), arguments, "call");
+    if (node.target) {
+      return builder_.CreateCall(functions_.at(node.target), arguments, "call");
+    }
+    const bool read = node.builtin == Builtin::ReadInt;
+    std::vector<llvm::Type *> types(arguments.size(), builder_.getInt32Ty());
+    auto *type = llvm::FunctionType::get(builder_.getInt32Ty(), types, false);
+    auto callee = module_.getOrInsertFunction(read ? readIntSymbol : printIntSymbol, type);
+    return builder_.CreateCall(callee, arguments, "call");
   }
 
   llvm::Value *lower(const Unary &node) {
@@ -124,9 +152,12 @@ private:
     auto *zero = builder_.CreateICmpEQ(right, builder_.getInt32(0));
     auto *min = builder_.CreateICmpEQ(left, builder_.getInt32(2147483648u));
     auto *negativeOne = builder_.CreateICmpEQ(right, builder_.getInt32(UINT32_MAX));
-    auto *invalid = builder_.CreateOr(zero, builder_.CreateAnd(min, negativeOne));
-    auto *trap = block("divide.trap");
-    auto *resume = block("divide.ok");
+    guard(builder_.CreateOr(zero, builder_.CreateAnd(min, negativeOne)), "divide");
+  }
+
+  void guard(llvm::Value *invalid, llvm::StringRef operation) {
+    auto *trap = block(operation + ".trap");
+    auto *resume = block(operation + ".ok");
     builder_.CreateCondBr(invalid, trap, resume);
     builder_.SetInsertPoint(trap);
     builder_.CreateCall(llvm::Intrinsic::getDeclaration(&module_, llvm::Intrinsic::trap));
@@ -148,13 +179,22 @@ private:
   }
 
   void lower(const Declaration &node) {
-    auto *initial = value(*node.initializer);
-    builder_.CreateStore(initial, allocate(node.binding));
+    auto *slot = allocate(node.binding);
+    if (node.initializer) {
+      builder_.CreateStore(value(*node.initializer), slot);
+    } else {
+      const auto bytes = std::uint64_t{4} * *node.binding.arraySize;
+      builder_.CreateMemSet(slot, builder_.getInt8(0), bytes, llvm::MaybeAlign(4));
+    }
   }
 
   void lower(const Assignment &node) {
-    builder_.CreateStore(value(*node.value), slots_.at(node.name.binding));
+    const auto *name = std::get_if<Name>(&node.target->node);
+    auto *target = name ? slots_.at(name->binding) : address(std::get<Index>(node.target->node));
+    builder_.CreateStore(value(*node.value), target);
   }
+
+  void lower(const CallStatement &node) { value(*node.call); }
 
   void lower(const If &node) {
     auto *test = condition(*node.condition);

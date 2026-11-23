@@ -1,6 +1,7 @@
 #include "optilearn/codegen.hpp"
 #include "optilearn/parser.hpp"
 #include "optilearn/pipelines.hpp"
+#include "optilearn/runtime.hpp"
 #include "optilearn/selector.hpp"
 #include "optilearn/sema.hpp"
 
@@ -27,12 +28,36 @@ constexpr std::string_view help =
     "                         [--ml-guided [--model PATH] [--selector PATH]]\n"
     "Default: O2 and LLVM IR on stdout. Use --emit-ir - for stdout.\n";
 
+struct Resources {
+  std::filesystem::path assets;
+  std::string runtime;
+};
+
+Resources findResources(const char *argv0) {
+  auto executableDirectory =
+      std::filesystem::path(llvm::sys::fs::getMainExecutable(argv0, nullptr)).parent_path();
+  std::error_code error;
+  if (std::filesystem::equivalent(executableDirectory, OPTILEARN_BUILD_DIR, error)) {
+    return {OPTILEARN_SOURCE_DIR, OPTILEARN_BUILD_RUNTIME};
+  }
+  return {(executableDirectory / OPTILEARN_DATA_FROM_BINDIR).lexically_normal(),
+          (executableDirectory / OPTILEARN_RUNTIME_FROM_BINDIR).lexically_normal().string()};
+}
+
 struct Options {
+  explicit Options(const char *argv0)
+      : resources(findResources(argv0)),
+        config((resources.assets / "config/pipelines.json").string()),
+        model((resources.assets / "ml/models/model.json").string()),
+        pythonSelector((resources.assets / "ml/selector.py").string()) {}
+
+  const Resources resources;
   std::string source;
   std::string pipeline = "O2";
   std::string output = "-";
-  std::string config = OPTILEARN_DEFAULT_CONFIG;
-  std::string model = OPTILEARN_DEFAULT_MODEL;
+  std::string config;
+  std::string model;
+  std::string pythonSelector;
   std::optional<llvm::StringRef> selector;
   bool executable = false;
   bool mlGuided = false;
@@ -161,9 +186,13 @@ int emit(const llvm::Module &module, const Options &options) {
     if (auto error = llvm::sys::fs::createUniqueFile(options.output + ".%%%%%%", output.path)) {
       return fail("cannot stage output: " + error.message());
     }
-    const llvm::SmallVector<llvm::StringRef, 12> arguments = {
+    llvm::SmallVector<llvm::StringRef, 12> arguments = {
         *clang, "-x", "ir", "-O0", ir.path, "-o", output.path,
     };
+    if (module.getFunction(optilearn::readIntSymbol) ||
+        module.getFunction(optilearn::printIntSymbol)) {
+      arguments.append({"-x", "none", options.resources.runtime});
+    }
     std::string diagnostic;
     const auto status =
         llvm::sys::ExecuteAndWait(*clang, arguments, std::nullopt, {}, 60, 0, &diagnostic);
@@ -235,8 +264,8 @@ int compile(const Options &options) {
     }
     featureRecord["schema_version"] = 1;
     featureRecord["candidates"] = std::move(candidates);
-    selection =
-        optilearn::selectPipeline(options.model, std::move(featureRecord), options.selector);
+    selection = optilearn::selectPipeline(options.model, std::move(featureRecord), options.selector,
+                                          options.pythonSelector);
     if (selection.fallbackReason) {
       llvm::errs() << "warning: ML selection fell back to O2: " << *selection.fallbackReason
                    << '\n';
@@ -256,6 +285,14 @@ int compile(const Options &options) {
   }
   const auto status = emit(*module, options);
   if (status == 0 && options.report) {
+    llvm::json::Value predictions(nullptr);
+    if (selection.predictions) {
+      llvm::json::Object comparison;
+      for (std::size_t index = 0; index < optilearn::candidateIds.size(); ++index) {
+        comparison[optilearn::candidateIds[index]] = (*selection.predictions)[index];
+      }
+      predictions = std::move(comparison);
+    }
     llvm::errs()
         << "optilearn-report "
         << llvm::json::Value(llvm::json::Object{
@@ -270,6 +307,13 @@ int compile(const Options &options) {
                {"predicted_runtime_ns", selection.predictedRuntimeNs
                                             ? llvm::json::Value(*selection.predictedRuntimeNs)
                                             : llvm::json::Value(nullptr)},
+               {"predictions_ns", std::move(predictions)},
+               {"predicted_gain_pct", selection.predictedGainPct
+                                          ? llvm::json::Value(*selection.predictedGainPct)
+                                          : llvm::json::Value(nullptr)},
+               {"decision_reason", selection.decisionReason.empty()
+                                       ? llvm::json::Value(nullptr)
+                                       : llvm::json::Value(selection.decisionReason)},
                {"model_version",
                 selection.modelVersion ? llvm::json::Value(*selection.modelVersion) : nullptr},
                {"fallback_reason",
@@ -291,7 +335,7 @@ int main(int argc, char **argv) {
     llvm::outs() << help;
     return 0;
   }
-  Options options;
+  Options options(argv[0]);
   if (!parseOptions(argc, argv, options)) {
     llvm::errs() << "error: invalid arguments; use --help\n";
     return 2;

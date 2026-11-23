@@ -9,6 +9,14 @@ from ml.contracts import (
 
 DIMENSIONS = len(FEATURES) + len(CANDIDATES) * (len(FEATURES) + 1)
 PARAMETERS = ("intercept", "coefficients", "means", "scales")
+MINIMUM_GAIN = 0.05
+
+
+def choose_pipeline(values):
+    fastest = min(CANDIDATES, key=values.__getitem__)
+    baseline = values["O2"]
+    gain = (baseline - values[fastest]) / baseline
+    return fastest if gain >= MINIMUM_GAIN else "O2"
 
 
 def vector(features, candidate):

@@ -1,0 +1,18 @@
+int workload(int n) {
+  int ring[127];
+  int state = 401;
+  int pos = 0;
+  int sum = 0;
+  int peaks = 0;
+  for (int i = 0; i < n; i = i + 1) {
+    state = (state * 53 + 17) % 4093;
+    sum = sum - ring[pos] + state;
+    ring[pos] = state;
+    pos = pos + 1;
+    if (pos == 127) pos = 0;
+    if (sum > 260000) peaks = peaks + 1;
+  }
+  return peaks;
+}
+
+int main() { return workload(140000); }

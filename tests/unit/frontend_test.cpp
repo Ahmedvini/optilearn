@@ -32,7 +32,7 @@ int main() {
   const auto &assignment = std::get<Assignment>(inner[1]->node);
   if (std::get<Name>(initializer.left->node).binding !=
           &std::get<Declaration>(body[0]->node).binding ||
-      assignment.name.binding != &shadow.binding) {
+      std::get<Name>(assignment.target->node).binding != &shadow.binding) {
     std::cerr << "unexpected binding for a shadowed name\n";
     return 1;
   }
