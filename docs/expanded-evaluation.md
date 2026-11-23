@@ -3,8 +3,8 @@
 The [expanded manifest](../benchmarks/manifest.expanded.json) contains 20
 families and two inputs per source, for 40 workloads. It adds ten families
 covering searches, counting problems, matrix arithmetic and sequence analysis.
-The seed 2027 split reserves four families absent from the original corpus. They are
-`circle_points`, `integer_root`, `prime_count` and `triangle_count`. The
+The seed 2027 split reserves four families absent from the original corpus.
+They are `circle_points`, `integer_root`, `prime_count` and `triangle_count`. The
 other families contribute 12 training and four validation groups. Inputs from
 the same source stay together.
 

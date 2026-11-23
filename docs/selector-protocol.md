@@ -26,8 +26,8 @@ a schema bump and retraining. JSON object key order has no meaning.
 ## Native inference
 
 The compiler reads the canonical model written by `ml.train`, capped at 64 KiB.
-It checks the model schema, nonnegative integer feature counts, candidate list, parameter
-shapes and model digest. It applies the frozen feature transform and Ridge
+It checks the model schema, nonnegative integer feature counts, candidate
+list, parameter shapes and model digest. It applies the frozen feature transform and Ridge
 coefficients and picks the smallest finite positive runtime. Ties use the
 candidate order.
 
@@ -36,7 +36,7 @@ also uses that implementation to verify otherwise compatible models whose
 formatting differs from the canonical output. With `--report`,
 `selector_backend` identifies the implementation and `predicted_runtime_ns`
 records the selected prediction when available. `selector_ns` includes model
-handling and prediction; `inference_ns` measures prediction time.
+handling and prediction. `inference_ns` measures prediction time.
 
 ## Python selector protocol
 
