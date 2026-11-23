@@ -303,7 +303,7 @@ bool validateReply(const llvm::json::Object &reply, Selection &selection) {
 } // namespace
 
 Selection selectPipeline(llvm::StringRef model, llvm::json::Object request,
-                         std::optional<llvm::StringRef> script) {
+                         std::optional<llvm::StringRef> script, llvm::StringRef pythonSelector) {
   Selection selection{fallbackPipeline.str(), std::nullopt, "model file is missing"};
   if (!llvm::sys::fs::is_regular_file(model)) {
     return selection;
@@ -331,7 +331,7 @@ Selection selectPipeline(llvm::StringRef model, llvm::json::Object request,
     selection.fallbackReason = "cannot write selector request";
     return selection;
   }
-  auto reply = invoke(script.value_or(OPTILEARN_SELECTOR), model, path);
+  auto reply = invoke(script.value_or(pythonSelector), model, path);
   selection.selectorNs = elapsed(start);
   if (!reply.error.empty()) {
     selection.fallbackReason = std::move(reply.error);

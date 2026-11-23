@@ -15,6 +15,6 @@ struct Selection {
 };
 
 Selection selectPipeline(llvm::StringRef model, llvm::json::Object request,
-                         std::optional<llvm::StringRef> script);
+                         std::optional<llvm::StringRef> script, llvm::StringRef pythonSelector);
 
 } // namespace optilearn

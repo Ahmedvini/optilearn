@@ -27,12 +27,29 @@ constexpr std::string_view help =
     "                         [--ml-guided [--model PATH] [--selector PATH]]\n"
     "Default: O2 and LLVM IR on stdout. Use --emit-ir - for stdout.\n";
 
+std::filesystem::path assetDirectory(const char *argv0) {
+  auto executableDirectory =
+      std::filesystem::path(llvm::sys::fs::getMainExecutable(argv0, nullptr)).parent_path();
+  std::error_code error;
+  if (std::filesystem::equivalent(executableDirectory, OPTILEARN_BUILD_DIR, error)) {
+    return OPTILEARN_SOURCE_DIR;
+  }
+  return (executableDirectory / OPTILEARN_DATA_FROM_BINDIR).lexically_normal();
+}
+
 struct Options {
+  explicit Options(const char *argv0)
+      : assets(assetDirectory(argv0)), config((assets / "config/pipelines.json").string()),
+        model((assets / "ml/models/model.json").string()),
+        pythonSelector((assets / "ml/selector.py").string()) {}
+
+  const std::filesystem::path assets;
   std::string source;
   std::string pipeline = "O2";
   std::string output = "-";
-  std::string config = OPTILEARN_DEFAULT_CONFIG;
-  std::string model = OPTILEARN_DEFAULT_MODEL;
+  std::string config;
+  std::string model;
+  std::string pythonSelector;
   std::optional<llvm::StringRef> selector;
   bool executable = false;
   bool mlGuided = false;
@@ -235,8 +252,8 @@ int compile(const Options &options) {
     }
     featureRecord["schema_version"] = 1;
     featureRecord["candidates"] = std::move(candidates);
-    selection =
-        optilearn::selectPipeline(options.model, std::move(featureRecord), options.selector);
+    selection = optilearn::selectPipeline(options.model, std::move(featureRecord), options.selector,
+                                          options.pythonSelector);
     if (selection.fallbackReason) {
       llvm::errs() << "warning: ML selection fell back to O2: " << *selection.fallbackReason
                    << '\n';
@@ -291,7 +308,7 @@ int main(int argc, char **argv) {
     llvm::outs() << help;
     return 0;
   }
-  Options options;
+  Options options(argv[0]);
   if (!parseOptions(argc, argv, options)) {
     llvm::errs() << "error: invalid arguments; use --help\n";
     return 2;

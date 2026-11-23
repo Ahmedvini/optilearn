@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 include(CTest)
+include(GNUInstallDirs)
 
 # Use the exact inspected LLVM package; changing it requires a compatibility review.
 find_package(LLVM 18.1.3 EXACT REQUIRED CONFIG)
@@ -45,12 +46,22 @@ optilearn_warnings(optilearn_llvm)
 
 add_executable(optilearn src/driver/main.cpp src/driver/selector.cpp)
 target_link_libraries(optilearn PRIVATE optilearn_llvm)
+file(RELATIVE_PATH OPTILEARN_DATA_FROM_BINDIR
+  "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_DATADIR}/optilearn")
 target_compile_definitions(optilearn PRIVATE
   OPTILEARN_VERSION="${PROJECT_VERSION}"
-  OPTILEARN_DEFAULT_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/config/pipelines.json"
-  OPTILEARN_DEFAULT_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/ml/models/model.json"
-  OPTILEARN_SELECTOR="${CMAKE_CURRENT_SOURCE_DIR}/ml/selector.py")
+  OPTILEARN_BUILD_DIR="$<TARGET_FILE_DIR:optilearn>"
+  OPTILEARN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  OPTILEARN_DATA_FROM_BINDIR="${OPTILEARN_DATA_FROM_BINDIR}")
 optilearn_warnings(optilearn)
+
+install(TARGETS optilearn RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES config/pipelines.json DESTINATION "${CMAKE_INSTALL_DATADIR}/optilearn/config")
+install(FILES ml/selector.py ml/contracts.py ml/model.py
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/optilearn/ml")
+
+set(CPACK_GENERATOR TGZ)
+include(CPack)
 
 if(BUILD_TESTING)
   add_executable(lexer_test tests/unit/lexer_test.cpp)
@@ -67,6 +78,13 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_driver.py" "$<TARGET_FILE:optilearn>")
   set_tests_properties(driver_contract PROPERTIES
     ENVIRONMENT "OPTILEARN_EXPECTED_VERSION=${PROJECT_VERSION}")
+
+  if(NOT IS_ABSOLUTE "${CMAKE_INSTALL_BINDIR}" AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
+    add_test(NAME install_contract COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_install.py"
+      "${CMAKE_COMMAND}" "${CMAKE_BINARY_DIR}" "$<CONFIG>"
+      "${CMAKE_INSTALL_BINDIR}" "${CMAKE_INSTALL_DATADIR}")
+  endif()
 
   add_executable(llvm_smoke tests/unit/llvm_smoke.cpp)
   target_link_libraries(llvm_smoke PRIVATE optilearn_llvm)
