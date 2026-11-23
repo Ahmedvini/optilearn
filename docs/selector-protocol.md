@@ -23,6 +23,23 @@ Zero is a valid count. An absent, extra, negative or noninteger feature is a
 protocol error. Changing extraction stage, meaning, or feature ordering requires
 a schema bump and retraining. JSON object key order has no meaning.
 
+## Native inference
+
+The compiler reads the canonical model written by `ml.train`, capped at 64 KiB.
+It checks the model schema, nonnegative integer feature counts, candidate list, parameter
+shapes and model digest. It applies the frozen feature transform and Ridge
+coefficients and picks the smallest finite positive runtime. Ties use the
+candidate order.
+
+Use `--selector ml/selector.py` for the Python implementation. The compiler
+also uses that implementation to verify otherwise compatible models whose
+formatting differs from the canonical output. With `--report`,
+`selector_backend` identifies the implementation and `predicted_runtime_ns`
+records the selected prediction when available. `selector_ns` includes model
+handling and prediction; `inference_ns` measures prediction time.
+
+## Python selector protocol
+
 `optilearn features SOURCE` returns the feature schema version, a `program_id`
 equal to the lowercase SHA-256 of the exact source bytes, and a `features` object.
 The compiler's selector request adds `schema_version: 1` and
@@ -45,7 +62,7 @@ loading. The compiler measures the total subprocess time. The model version is
 the lowercase SHA-256 of its canonical JSON payload before adding the version
 field. The response must match both schema versions and the exact candidate list.
 
-The compiler bounds selector execution to two seconds and response size to
+The compiler bounds Python selector execution to two seconds and response size to
 16 KiB, passing paths as separate arguments. Missing or incompatible models,
 failed subprocesses, timeouts and malformed responses log a fallback reason and
 use O2. Invalid pipeline configuration is a compilation error.

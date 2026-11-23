@@ -1,5 +1,8 @@
 # Reproducing the experiment
 
+These commands use the original corpus. The
+[expanded evaluation](expanded-evaluation.md) has its own manifest and seed.
+
 Use one Linux host and the [pinned toolchain](development-setup.md). Build the
 compiler in Release mode. When using the locally extracted GNU Bison, configure
 with its explicit `BISON_EXECUTABLE` and leave `BISON_PKGDATADIR` set for the build.

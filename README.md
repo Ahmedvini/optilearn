@@ -1,9 +1,9 @@
 # OptiLearn
 
 OptiLearn compiles a small C-like language to native executables through LLVM 18.
-It can use a trained model to select among LLVM's O1, O2 and O3 pipelines. Fixed
-compilation requires no Python runtime. ML mode falls back to O2 if it cannot
-load the model or obtain a valid prediction.
+OptiLang supports `while`, `for`, `break` and `continue`. The compiler can
+evaluate a trained Ridge model directly in C++ to choose among LLVM's O1, O2
+and O3 pipelines. ML mode falls back to O2 if selection fails.
 
 Read the [language specification](docs/language-spec.md), [project scope](docs/requirements.md),
 and [architecture](docs/architecture.md).
@@ -40,10 +40,10 @@ build/dev/optilearn compile benchmarks/sources/sum.opt --ml-guided \
   --model ml/models/model.json --emit-exe build/sum-ml --report
 ```
 
-The [experiment protocol](docs/experiment-protocol.md) covers the Release build
-and held-out comparison. The [initial evaluation](docs/held-out-results.md) found
-that the model selected O2 on both held-out workloads and added selector overhead.
-The [report](docs/report.md) explains what the results support.
+The [expanded evaluation](docs/expanded-evaluation.md) covers 40 workloads
+across 20 families. Native selector overhead was 0.170 ms median in a paired
+comparison. See the [initial experiment](docs/experiment-protocol.md) and
+[report](docs/report.md) for the original corpus and results.
 
 Track tasks in the [GitHub issues](https://github.com/Ahmedvini/optilearn/issues)
 and [roadmap](docs/roadmap.md). See [contributing](CONTRIBUTING.md) for review and
