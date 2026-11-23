@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(OptiLearn VERSION 0.1.0 LANGUAGES C CXX)
+project(OptiLearn VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -46,6 +46,7 @@ optilearn_warnings(optilearn_llvm)
 add_executable(optilearn src/driver/main.cpp src/driver/selector.cpp)
 target_link_libraries(optilearn PRIVATE optilearn_llvm)
 target_compile_definitions(optilearn PRIVATE
+  OPTILEARN_VERSION="${PROJECT_VERSION}"
   OPTILEARN_DEFAULT_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/config/pipelines.json"
   OPTILEARN_DEFAULT_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/ml/models/model.json"
   OPTILEARN_SELECTOR="${CMAKE_CURRENT_SOURCE_DIR}/ml/selector.py")
@@ -64,6 +65,8 @@ if(BUILD_TESTING)
   find_package(Python3 3.12 REQUIRED COMPONENTS Interpreter)
   add_test(NAME driver_contract COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_driver.py" "$<TARGET_FILE:optilearn>")
+  set_tests_properties(driver_contract PROPERTIES
+    ENVIRONMENT "OPTILEARN_EXPECTED_VERSION=${PROJECT_VERSION}")
 
   add_executable(llvm_smoke tests/unit/llvm_smoke.cpp)
   target_link_libraries(llvm_smoke PRIVATE optilearn_llvm)

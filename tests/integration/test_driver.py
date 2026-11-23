@@ -33,11 +33,16 @@ class DriverContract(unittest.TestCase):
         )
 
     def test_help_and_version(self):
-        for arg, expected in [("--help", "--emit-exe"), ("--version", "OptiLearn 0.1.0")]:
-            with self.subTest(arg=arg):
-                result = self.run_driver(arg)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn(expected, result.stdout)
+        help_result = self.run_driver("--help")
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn("--emit-exe", help_result.stdout)
+
+        version = self.run_driver("--version")
+        self.assertEqual(version.returncode, 0, version.stderr)
+        self.assertRegex(version.stdout, r"^OptiLearn [0-9]+\.[0-9]+\.[0-9]+\n$")
+        expected = os.environ.get("OPTILEARN_EXPECTED_VERSION")
+        if expected is not None:
+            self.assertEqual(version.stdout, f"OptiLearn {expected}\n")
 
     def test_bad_arguments(self):
         for args in [(), ("--unknown",), ("compile",), ("compile", "a.opt", "--emit-ir")]:
