@@ -97,10 +97,12 @@ private:
     if (node.target) {
       return builder_.CreateCall(functions_.at(node.target), arguments, "call");
     }
-    const bool read = node.builtin == Builtin::ReadInt;
+    const char *symbol = node.builtin == Builtin::ReadInt ? readIntSymbol
+                         : node.builtin == Builtin::PrintChar ? printCharSymbol
+                                                              : printIntSymbol;
     std::vector<llvm::Type *> types(arguments.size(), builder_.getInt32Ty());
     auto *type = llvm::FunctionType::get(builder_.getInt32Ty(), types, false);
-    auto callee = module_.getOrInsertFunction(read ? readIntSymbol : printIntSymbol, type);
+    auto callee = module_.getOrInsertFunction(symbol, type);
     return builder_.CreateCall(callee, arguments, "call");
   }
 

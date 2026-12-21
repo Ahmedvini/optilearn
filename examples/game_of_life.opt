@@ -1,0 +1,117 @@
+// Conway's Game of Life: a reproducible glider on a bounded 10x10 grid.
+// Cells outside the grid are dead. The source prints generation 0 through 5.
+int main() {
+  int current[100];
+  int next[100];
+  int row = 0;
+  int col = 0;
+  int generation = 0;
+
+  // Clear both grids, then seed a glider near the upper left.
+  while (row < 100) {
+    current[row] = 0;
+    next[row] = 0;
+    row = row + 1;
+  }
+  current[1] = 1;
+  current[12] = 1;
+  current[20] = 1;
+  current[21] = 1;
+  current[22] = 1;
+
+  while (generation < 6) {
+    // Generation labels use one digit for this five-step demonstration.
+    print_char(71); // G
+    print_char(48 + generation);
+    print_char(10);
+    row = 0;
+    while (row < 10) {
+      col = 0;
+      while (col < 10) {
+        if (current[row * 10 + col] == 1) {
+          print_char(79); // O
+        } else {
+          print_char(46); // .
+        }
+        col = col + 1;
+      }
+      print_char(10);
+      row = row + 1;
+    }
+
+    if (generation < 5) {
+      row = 0;
+      while (row < 10) {
+        col = 0;
+        while (col < 10) {
+          int neighbors = 0;
+          int dr = -1;
+          int dc = -1;
+          while (dr < 2) {
+            while (dc < 2) {
+              if (dr != 0) {
+                if (dc != 0) {
+                  if (row + dr >= 0) {
+                    if (row + dr < 10) {
+                      if (col + dc >= 0) {
+                        if (col + dc < 10) {
+                          neighbors = neighbors + current[(row + dr) * 10 + col + dc];
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  if (row + dr >= 0) {
+                    if (row + dr < 10) {
+                      neighbors = neighbors + current[(row + dr) * 10 + col];
+                    }
+                  }
+                }
+              } else {
+                if (dc != 0) {
+                  if (col + dc >= 0) {
+                    if (col + dc < 10) {
+                      neighbors = neighbors + current[row * 10 + col + dc];
+                    }
+                  }
+                }
+              }
+              dc = dc + 1;
+            }
+            dc = -1;
+            dr = dr + 1;
+          }
+
+          if (current[row * 10 + col] == 1) {
+            if (neighbors == 2) {
+              next[row * 10 + col] = 1;
+            } else {
+              if (neighbors == 3) {
+                next[row * 10 + col] = 1;
+              } else {
+                next[row * 10 + col] = 0;
+              }
+            }
+          } else {
+            if (neighbors == 3) {
+              next[row * 10 + col] = 1;
+            } else {
+              next[row * 10 + col] = 0;
+            }
+          }
+          col = col + 1;
+        }
+        row = row + 1;
+      }
+
+      // Copy only after every next cell has been calculated.
+      row = 0;
+      while (row < 100) {
+        current[row] = next[row];
+        row = row + 1;
+      }
+    }
+    generation = generation + 1;
+  }
+  return 0;
+}

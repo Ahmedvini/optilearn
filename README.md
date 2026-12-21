@@ -33,6 +33,9 @@ Use `optilearn check --format json -` to check source from stdin and read a
 versioned diagnostics object. Editor setup and packaging instructions are in
 the [OptiLearn VS Code extension guide](editors/vscode/README.md).
 
+The fixed, five-step OptiLang [Game of Life demo](docs/demo.md#5-conways-game-of-life)
+prints six ASCII grids using `print_char`.
+
 ## Install or package on Linux
 
 ```bash

@@ -75,10 +75,12 @@ for dynamic out-of-bounds indices.
 The built-in `read_int()` consumes a whitespace-delimited signed decimal
 integer from stdin. It supports a leading plus or minus and exits with an error
 for missing, malformed or out-of-range input. `print_int(value)` writes the
-integer followed by a newline to stdout and returns the value. Calls may appear
-as statements. A function defined in the source takes precedence over a
+integer followed by a newline to stdout and returns the value. `print_char(value)`
+writes one ASCII character (code 0 through 127) without a newline and returns
+the value; out-of-range values are runtime errors. Calls may appear as statements.
+A function defined in the source takes precedence over a
 built-in with the same name. The driver links the I/O runtime when emitting an
-executable that uses either built-in. To link emitted IR directly with
+executable that uses any I/O built-in. To link emitted IR directly with
 `clang-18`, add the installed `liboptilearn-runtime.a` to the link command.
 
 Globals, pointers, array parameters, floating point, strings, structs, casts,

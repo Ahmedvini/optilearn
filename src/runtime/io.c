@@ -47,3 +47,13 @@ int32_t optilearn_print_int(int32_t value) {
   }
   return value;
 }
+
+int32_t optilearn_print_char(int32_t value) {
+  if (value < 0 || value > 127) {
+    runtime_error("print_char expected an ASCII code from 0 through 127");
+  }
+  if (putchar((unsigned char)value) == EOF || fflush(stdout) == EOF) {
+    runtime_error("print_char could not write stdout");
+  }
+  return value;
+}

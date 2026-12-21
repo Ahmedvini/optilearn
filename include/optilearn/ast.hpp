@@ -46,7 +46,7 @@ struct Index {
   Name array;
   ExprPtr index;
 };
-enum class Builtin { None, ReadInt, PrintInt };
+enum class Builtin { None, ReadInt, PrintInt, PrintChar };
 struct Call {
   std::string name;
   std::vector<ExprPtr> arguments;

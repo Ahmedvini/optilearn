@@ -189,6 +189,91 @@ class DriverContract(unittest.TestCase):
                     self.assertGreater(executed.returncode, 0)
                     self.assertIn("optilearn: read_int", executed.stderr)
 
+    def test_print_char_and_game_of_life(self):
+        source = ROOT / "examples/game_of_life.opt"
+        result = self.run_driver("compile", source, "--pipeline", "O2",
+                                 "--emit-exe", self.output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        executed = subprocess.run([self.output], capture_output=True, text=True,
+                                  timeout=5, cwd=self.directory, check=False)
+        self.assertEqual(executed.returncode, 0, executed.stderr)
+        generations = []
+        current = {(0, 1), (1, 2), (2, 0), (2, 1), (2, 2)}
+        for generation in range(6):
+            generations.append(f"G{generation}\n" + "".join(
+                "".join("O" if (r, c) in current else "." for c in range(10)) + "\n"
+                for r in range(10)))
+            neighbors = {}
+            for r in range(10):
+                for c in range(10):
+                    neighbors[(r, c)] = sum(
+                        (r + dr, c + dc) in current
+                        for dr in (-1, 0, 1) for dc in (-1, 0, 1)
+                        if (dr, dc) != (0, 0)
+                        and 0 <= r + dr < 10 and 0 <= c + dc < 10
+                    )
+            current = {(r, c) for (r, c), count in neighbors.items()
+                       if count == 3 or (count == 2 and (r, c) in current)}
+        self.assertEqual(executed.stdout, "".join(generations))
+
+    def test_game_of_life_reference_patterns(self):
+        template = (ROOT / "examples/game_of_life.opt").read_text()
+        glider_seed = "current[1] = 1;\n  current[12] = 1;\n  current[20] = 1;\n  current[21] = 1;\n  current[22] = 1;"
+        patterns = {
+            "block": {(1, 1), (1, 2), (2, 1), (2, 2)},
+            "blinker": {(4, 3), (4, 4), (4, 5)},
+            "dies out": {(5, 5)},
+            "new births": {(4, 4), (4, 5), (5, 4)},
+        }
+        for name, seed in patterns.items():
+            with self.subTest(pattern=name):
+                assignments = "\n  ".join(
+                    f"current[{row * 10 + col}] = 1;" for row, col in sorted(seed)
+                )
+                source = self.directory / f"{name.replace(' ', '_')}.opt"
+                source.write_text(template.replace(glider_seed, assignments))
+                result = self.run_driver("compile", source, "--pipeline", "O2",
+                                         "--emit-exe", self.output)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                executed = subprocess.run([self.output], capture_output=True, text=True,
+                                          timeout=5, cwd=self.directory, check=False)
+                self.assertEqual(executed.returncode, 0, executed.stderr)
+
+                expected = []
+                cells = set(seed)
+                for generation in range(6):
+                    expected.append(f"G{generation}\n" + "".join(
+                        "".join("O" if (r, c) in cells else "." for c in range(10)) + "\n"
+                        for r in range(10)))
+                    following = set()
+                    for r in range(10):
+                        for c in range(10):
+                            count = sum(
+                                (r + dr, c + dc) in cells
+                                for dr in (-1, 0, 1) for dc in (-1, 0, 1)
+                                if (dr, dc) != (0, 0)
+                                and 0 <= r + dr < 10 and 0 <= c + dc < 10
+                            )
+                            if count == 3 or (count == 2 and (r, c) in cells):
+                                following.add((r, c))
+                    cells = following
+                self.assertEqual(executed.stdout, "".join(expected))
+
+    def test_print_char_semantics(self):
+        self.source.write_text(
+            "int main() { print_char(65); print_char(10); return 0; }"
+        )
+        result = self.run_driver("compile", self.source, "--emit-exe", self.output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        executed = subprocess.run([self.output], capture_output=True, text=True, check=False)
+        self.assertEqual((executed.returncode, executed.stdout), (0, "A\n"))
+        self.source.write_text("int main() { print_char(128); return 0; }")
+        result = self.run_driver("compile", self.source, "--emit-exe", self.output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        executed = subprocess.run([self.output], capture_output=True, text=True, check=False)
+        self.assertNotEqual(executed.returncode, 0)
+        self.assertIn("print_char expected an ASCII code", executed.stderr)
+
     def test_dynamic_array_reads_trap(self):
         self.source.write_text(
             "int main() { int a[2]; print_int(a[read_int()]); return 0; }"

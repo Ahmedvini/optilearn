@@ -158,6 +158,9 @@ private:
     } else if (node.name == "print_int") {
       node.builtin = Builtin::PrintInt;
       arity = 1;
+    } else if (node.name == "print_char") {
+      node.builtin = Builtin::PrintChar;
+      arity = 1;
     } else {
       error(expr.range, "undeclared function '" + node.name + "'");
     }

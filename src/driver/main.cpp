@@ -217,7 +217,8 @@ int emit(const llvm::Module &module, const Options &options) {
         *clang, "-x", "ir", "-O0", ir.path, "-o", output.path,
     };
     if (module.getFunction(optilearn::readIntSymbol) ||
-        module.getFunction(optilearn::printIntSymbol)) {
+        module.getFunction(optilearn::printIntSymbol) ||
+        module.getFunction(optilearn::printCharSymbol)) {
       arguments.append({"-x", "none", options.resources.runtime});
     }
     std::string diagnostic;
