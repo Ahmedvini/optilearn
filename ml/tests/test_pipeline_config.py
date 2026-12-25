@@ -6,7 +6,7 @@ from pathlib import Path
 def test_initial_candidate_allowlist():
     config = json.loads((Path(__file__).resolve().parents[2] / "config/pipelines.json").read_text())
     assert config["schema_version"] == 1
-    assert config["llvm_version"] == "18.1.3"
+    assert config["llvm_version"] == "18.1.8"
     candidates = config["candidates"]
     assert [candidate["id"] for candidate in candidates] == ["O1", "O2", "O3"]
     assert len({candidate["id"] for candidate in candidates}) == len(candidates)
