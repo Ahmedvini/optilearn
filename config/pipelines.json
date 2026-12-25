@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "llvm_version": "18.1.3",
+  "llvm_version": "18.1.8",
   "fallback": "O2",
   "candidates": [
     {

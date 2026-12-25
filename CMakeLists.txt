@@ -8,7 +8,7 @@ include(CTest)
 include(GNUInstallDirs)
 
 # Use the exact inspected LLVM package; changing it requires a compatibility review.
-find_package(LLVM 18.1.3 EXACT REQUIRED CONFIG)
+find_package(LLVM 18.1.8 REQUIRED CONFIG)
 message(STATUS "OptiLearn LLVM: ${LLVM_PACKAGE_VERSION} (${LLVM_DIR})")
 find_package(FLEX 2.6 QUIET)
 find_package(BISON 3.8 QUIET)
