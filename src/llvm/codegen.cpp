@@ -97,7 +97,7 @@ private:
     if (node.target) {
       return builder_.CreateCall(functions_.at(node.target), arguments, "call");
     }
-    const char *symbol = node.builtin == Builtin::ReadInt ? readIntSymbol
+    const char *symbol = node.builtin == Builtin::ReadInt     ? readIntSymbol
                          : node.builtin == Builtin::PrintChar ? printCharSymbol
                                                               : printIntSymbol;
     std::vector<llvm::Type *> types(arguments.size(), builder_.getInt32Ty());
